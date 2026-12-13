@@ -7,14 +7,8 @@ UpgradeBehavior: install
 ReleaseNotesUrl: https://github.com/ceejvfx/ziprar/releases/tag/v0.1.0
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/ceejvfx/ziprar/releases/download/v0.1.0/ZipRAR_0.1.0_x64-setup.exe
-    # TODO-fill-after-release: replace the zeros below with the real SHA256
-    # of the published installer. Get it with:
-    #   Get-FileHash .\ZipRAR_0.1.0_x64-setup.exe -Algorithm SHA256   (PowerShell)
-    #   sha256sum ZipRAR_0.1.0_x64-setup.exe                          (Linux)
-    # Also confirm the exact asset filename on the v0.1.0 release page and
-    # adjust InstallerUrl if Tauri named it differently.
-    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+    InstallerUrl: https://github.com/ceejvfx/ziprar/releases/download/v0.1.0/ZipRAR.by.CJVFX_0.1.0_x64-setup.exe
+    InstallerSha256: 69D04429221549997CF02C497175EE1A423CD77CC5EBD73426133A362C327D6E
     InstallerSwitches:
       Silent: /S
       SilentWithProgress: /S
