@@ -26,11 +26,13 @@ fn print_help() {
     println!("  archiver [archive]                 Open an archive in the app");
     println!("  archiver extract <archive> [dest]  Extract an archive");
     println!("  archiver extract-here <archive>    Extract beside the archive");
-    println!("  archiver create <out> <files...>   Create a ZIP or 7z archive");
+    println!("  archiver create <out> <files...>   Create a ZIP, 7z or RAR archive");
     println!("  archiver test <archive>            Test archive integrity");
     println!("  archiver list <archive>            List archive contents");
     println!("  archiver --version                 Print version");
     println!("\nOptions for extract/create: --password <pw>  --level <0-9>  --low-space  --smart");
+    println!("Create options: --format <zip|7z|rar>  --solid  --recovery  --rar-path <rar.exe>");
+    println!("RAR creation uses RARLAB's Rar tool on your PC (rarlab.com). ZipRAR never bundles it.");
 }
 
 fn cli_extract(archive: &Path, dest: &Path, password: Option<String>, low_space: bool) -> i32 {
@@ -138,17 +140,17 @@ fn handle_cli(args: &[String]) -> Option<i32> {
         }
         "create" => {
             alloc_console();
-            let out = match args.get(2) {
-                Some(a) => PathBuf::from(a),
-                None => {
-                    eprintln!("Usage: archiver create <out.zip|out.7z> <files...>");
-                    return Some(2);
-                }
-            };
+            // Flags may appear anywhere; the first positional is the
+            // output archive, the rest are sources.
+            let mut out: Option<PathBuf> = None;
             let mut password = None;
             let mut level: u8 = 6;
+            let mut format_arg: Option<String> = None;
+            let mut rar_path: Option<PathBuf> = None;
+            let mut solid = false;
+            let mut recovery = false;
             let mut sources: Vec<PathBuf> = vec![];
-            let mut i = 3;
+            let mut i = 2;
             while i < args.len() {
                 match args[i].as_str() {
                     "--password" => {
@@ -159,21 +161,66 @@ fn handle_cli(args: &[String]) -> Option<i32> {
                         level = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(6);
                         i += 2;
                     }
+                    "--format" => {
+                        format_arg = args.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--rar-path" => {
+                        rar_path = args.get(i + 1).map(PathBuf::from);
+                        i += 2;
+                    }
+                    "--solid" => {
+                        solid = true;
+                        i += 1;
+                    }
+                    "--recovery" => {
+                        recovery = true;
+                        i += 1;
+                    }
                     other => {
-                        sources.push(PathBuf::from(other));
+                        if out.is_none() {
+                            out = Some(PathBuf::from(other));
+                        } else {
+                            sources.push(PathBuf::from(other));
+                        }
                         i += 1;
                     }
                 }
             }
+            let out = match out {
+                Some(o) => o,
+                None => {
+                    eprintln!("Usage: archiver create <out.zip|out.7z|out.rar> <files...>");
+                    return Some(2);
+                }
+            };
             if sources.is_empty() {
                 eprintln!("Nothing to add. Usage: archiver create <out> <files...>");
                 return Some(2);
             }
-            let format = if out.extension().map(|e| e == "7z").unwrap_or(false) {
-                archiver_engine::CreateFormat::SevenZ
-            } else {
-                archiver_engine::CreateFormat::Zip
+            let format = match format_arg.as_deref() {
+                Some("7z") => archiver_engine::CreateFormat::SevenZ,
+                Some("rar") => archiver_engine::CreateFormat::Rar,
+                Some("zip") => archiver_engine::CreateFormat::Zip,
+                Some(other) => {
+                    eprintln!("Unknown format '{other}'. Use zip, 7z or rar.");
+                    return Some(2);
+                }
+                None => match out.extension().and_then(|e| e.to_str()) {
+                    Some("7z") => archiver_engine::CreateFormat::SevenZ,
+                    Some("rar") => archiver_engine::CreateFormat::Rar,
+                    _ => archiver_engine::CreateFormat::Zip,
+                },
             };
+            if format == archiver_engine::CreateFormat::Rar {
+                match archiver_engine::find_rar_tool(rar_path.as_deref()) {
+                    Ok(tool) => eprintln!("Using RARLAB's Rar: {}", tool.display()),
+                    Err(e) => {
+                        eprintln!("Error: {e}");
+                        return Some(1);
+                    }
+                }
+            }
             let opts = archiver_engine::CreateOptions {
                 format,
                 level,
@@ -182,6 +229,10 @@ fn handle_cli(args: &[String]) -> Option<i32> {
                 comment: None,
                 verify_after: true,
                 manifest_sidecar: false,
+                rar_tool: rar_path,
+                solid,
+                recovery_record: recovery,
+                encrypt_headers: true,
                 threads: 0,
                 paused: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -257,7 +308,44 @@ fn handle_cli(args: &[String]) -> Option<i32> {
     }
 }
 
+/// Legacy builds bundle the WebView2 Fixed Version Runtime 109
+/// beside the executable. Point WebView2 at it when present so
+/// Windows 7/8 machines (and portable installs) work without a
+/// system WebView2. No-op when no bundled runtime exists.
+#[cfg(windows)]
+fn prefer_bundled_webview2() {
+    if std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER").is_some() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else { return };
+    let Some(dir) = exe.parent() else { return };
+    if dir.join("msedgewebview2.exe").is_file() {
+        std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", dir);
+        return;
+    }
+    for name in ["webview2-fixed", "WebView2", "fixed-runtime"] {
+        let cand = dir.join(name);
+        if cand.join("msedgewebview2.exe").is_file() {
+            std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", &cand);
+            return;
+        }
+        // One level deep (version subfolder layouts).
+        if let Ok(rd) = std::fs::read_dir(&cand) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.is_dir() && p.join("msedgewebview2.exe").is_file() {
+                    std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", &p);
+                    return;
+                }
+            }
+        }
+    }
+}
+#[cfg(not(windows))]
+fn prefer_bundled_webview2() {}
+
 pub fn run() {
+    prefer_bundled_webview2();
     let args: Vec<String> = std::env::args().collect();
     if let Some(code) = handle_cli(&args) {
         std::process::exit(code);
@@ -304,6 +392,8 @@ pub fn run() {
             commands::pick_files,
             commands::extract,
             commands::create_archive,
+            commands::rar_tool_status,
+            commands::set_rar_tool_path,
             commands::job_pause,
             commands::job_resume,
             commands::job_cancel,

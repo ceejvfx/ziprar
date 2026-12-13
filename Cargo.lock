@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "archiver"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "archiver-engine",
  "base64 0.22.1",
@@ -3753,7 +3753,7 @@ dependencies = [
 
 [[package]]
 name = "sfx-stub"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "zip",
 ]

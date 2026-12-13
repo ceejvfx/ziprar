@@ -8,7 +8,7 @@ Site: https://ceejvfx.github.io/ziprar/ · Repo: https://github.com/ceejvfx/zipr
 - [x] Keyword-aware `<title>` and ~155-char meta description per page
 - [x] Canonical URL per page; `index, follow` robots meta
 - [x] Open Graph + Twitter cards with screenshot image
-- [x] JSON-LD: SoftwareApplication (price 0, Windows 10+/Linux, UtilitiesApplication, downloadUrl) + FAQPage on home; HowTo + Article + BreadcrumbList on guides — all validated as parseable JSON
+- [x] JSON-LD: SoftwareApplication (price 0, Windows 7/8/8.1/10/11 + Linux, RAR creation via RARLAB's Rar, UtilitiesApplication, downloadUrl) + FAQPage on home; HowTo + Article + BreadcrumbList on guides — all validated as parseable JSON
 - [x] Semantic heading structure (single h1 → h2 → h3), descriptive alt text on every image
 - [x] Internal linking: home ↔ 3 guides ↔ each other; breadcrumbs on guides
 - [x] Mobile-friendly viewport, responsive layout, fast static HTML/CSS (no frameworks, no build step)
@@ -33,7 +33,7 @@ Site: https://ceejvfx.github.io/ziprar/ · Repo: https://github.com/ceejvfx/zipr
 - [ ] Google Search Console: verify + submit sitemap (`SEARCH-CONSOLE.md`)
 - [ ] Bing Webmaster Tools: verify + submit sitemap (`SEARCH-ENGINES.md`)
 - [ ] Yandex Webmaster: verify + submit sitemap
-- [ ] After v0.1.0 release: fill winget SHA256, open winget-pkgs PR
+- [ ] After v0.2.0 release: update winget PR #505534 manifests to v0.2.0 + new SHA256 (or open a new version PR if merged)
 - [ ] Submit AlternativeTo listing; Softonic/FileHippo forms
 - [ ] Add backlinks (below)
 

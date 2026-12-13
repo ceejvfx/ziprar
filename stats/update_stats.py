@@ -34,6 +34,16 @@ def fetch_releases():
 
 def kind_of(name):
     n = name.lower()
+    # Legacy (Windows 7/8) assets first so they are never misfiled
+    # as the standard Windows build.
+    if n.endswith("legacy-x64-setup.exe"):
+        return "legacy-setup-exe-x64"
+    if n.endswith("legacy-x86-setup.exe"):
+        return "legacy-setup-exe-x86"
+    if "legacy-x64" in n and "portable" in n and n.endswith(".zip"):
+        return "legacy-portable-x64"
+    if "legacy-x86" in n and "portable" in n and n.endswith(".zip"):
+        return "legacy-portable-x86"
     if n.endswith("setup.exe"):
         return "setup-exe"
     if "portable" in n and n.endswith(".zip"):

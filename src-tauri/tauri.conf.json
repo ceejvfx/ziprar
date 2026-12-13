@@ -64,8 +64,8 @@
         "section": "utils"
       }
     },
-    "longDescription": "ZipRAR by CJVFX opens, extracts, creates, tests, repairs and converts ZIP, RAR, 7z and TAR archives. Familiar WinRAR-style layout with a modern Windows 11 Fluent design, low-space extraction that shrinks the ZIP as it works, game backup packs, duplicate scanning, and one-click updates. Works fully offline; online is only used for update checks.",
-    "shortDescription": "A modern, lightweight archiver for Windows and Linux",
+    "longDescription": "ZipRAR by CJVFX opens, extracts, creates, tests, repairs and converts ZIP, RAR, 7z and TAR archives. RAR creation uses RARLAB's Rar tool on your PC (ZipRAR never bundles it). Familiar WinRAR-style layout with a modern Fluent design, low-space extraction that shrinks the ZIP as it works, game backup packs, duplicate scanning, and one-click updates. Standard build for Windows 10/11; Legacy build for Windows 7/8/8.1. Works fully offline; online is only used for update checks.",
+    "shortDescription": "A modern, lightweight archiver for Windows 7/8/10/11 and Linux",
     "targets": [
       "nsis",
       "appimage",
@@ -92,6 +92,6 @@
   "identifier": "com.cjd.ziprar",
   "plugins": {},
   "productName": "ZipRAR by CJVFX",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mainBinaryName": "ZipRAR"
 }

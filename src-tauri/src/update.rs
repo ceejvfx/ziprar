@@ -84,26 +84,156 @@ fn version_gt(a: &str, b: &str) -> bool {
     false
 }
 
-fn pick_asset(assets: &[serde_json::Value]) -> Option<(String, String)> {
-    let wanted: &[&str] = if cfg!(windows) {
-        &["_x64-setup.exe", ".exe"]
-    } else if cfg!(target_os = "linux") {
-        &[".AppImage", ".deb"]
-    } else {
-        &[".dmg"]
-    };
-    for w in wanted {
-        for a in assets {
-            let name = a["name"].as_str().unwrap_or("");
-            if name.ends_with(w) {
-                return Some((
-                    a["browser_download_url"].as_str().unwrap_or("").to_string(),
-                    name.to_string(),
-                ));
-            }
-        }
-    }
+/// Which release asset fits this machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AssetKind {
+    WindowsStandard,
+    WindowsLegacyX64,
+    WindowsLegacyX86,
+    Linux,
+    Other,
+}
+
+/// Windows build number from the registry (7601 = Win7 SP1,
+/// 9200 = Win8, 9600 = Win8.1, 10240+ = Win10/11).
+#[cfg(windows)]
+fn windows_build() -> Option<u32> {
+    let hklm = winreg::RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE);
+    let key = hklm
+        .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+        .ok()?;
+    let build: String = key.get_value("CurrentBuildNumber").ok()?;
+    build.trim().parse::<u32>().ok()
+}
+
+#[cfg(not(windows))]
+fn windows_build() -> Option<u32> {
     None
+}
+
+/// True when the OS itself is 64-bit (a 32-bit process on 64-bit
+/// Windows sees PROCESSOR_ARCHITEW6432=AMD64).
+fn os_is_x64() -> bool {
+    if std::env::var("PROCESSOR_ARCHITEW6432")
+        .map(|v| v.eq_ignore_ascii_case("AMD64"))
+        .unwrap_or(false)
+    {
+        return true;
+    }
+    if std::env::var("PROCESSOR_ARCHITECTURE")
+        .map(|v| v.eq_ignore_ascii_case("AMD64"))
+        .unwrap_or(false)
+    {
+        return true;
+    }
+    cfg!(target_arch = "x86_64")
+}
+
+fn asset_kind() -> AssetKind {
+    if cfg!(windows) {
+        let legacy_os = windows_build().map(|b| b < 10240).unwrap_or(false);
+        if legacy_os || !os_is_x64() {
+            if os_is_x64() {
+                AssetKind::WindowsLegacyX64
+            } else {
+                AssetKind::WindowsLegacyX86
+            }
+        } else {
+            AssetKind::WindowsStandard
+        }
+    } else if cfg!(target_os = "linux") {
+        AssetKind::Linux
+    } else {
+        AssetKind::Other
+    }
+}
+
+/// Pick the release asset name for `kind` from asset names.
+/// Windows 7/8 (and 32-bit Windows) get the Legacy installer;
+/// Windows 10/11 64-bit gets the standard installer.
+fn pick_asset_name(names: &[&str], kind: AssetKind) -> Option<String> {
+    let find = |pred: &dyn Fn(&str) -> bool| -> Option<String> {
+        names.iter().find(|n| pred(n)).map(|n| n.to_string())
+    };
+    match kind {
+        AssetKind::WindowsStandard => find(&|n: &str| {
+            n.ends_with("_x64-setup.exe") && !n.contains("Legacy")
+        })
+        .or_else(|| find(&|n: &str| n.ends_with(".exe") && !n.contains("Legacy"))),
+        AssetKind::WindowsLegacyX64 => find(&|n: &str| n.ends_with("Legacy-x64-setup.exe"))
+            .or_else(|| find(&|n: &str| n.contains("Legacy") && n.ends_with("-setup.exe"))),
+        AssetKind::WindowsLegacyX86 => find(&|n: &str| n.ends_with("Legacy-x86-setup.exe"))
+            .or_else(|| find(&|n: &str| n.contains("Legacy") && n.ends_with("-setup.exe"))),
+        AssetKind::Linux => find(&|n: &str| n.ends_with(".AppImage"))
+            .or_else(|| find(&|n: &str| n.ends_with(".deb"))),
+        AssetKind::Other => find(&|n: &str| n.ends_with(".dmg")),
+    }
+}
+
+fn pick_asset(assets: &[serde_json::Value]) -> Option<(String, String)> {
+    let names: Vec<&str> = assets
+        .iter()
+        .map(|a| a["name"].as_str().unwrap_or(""))
+        .collect();
+    let picked = pick_asset_name(&names, asset_kind())?;
+    assets.iter().find_map(|a| {
+        if a["name"].as_str() == Some(picked.as_str()) {
+            Some((
+                a["browser_download_url"].as_str().unwrap_or("").to_string(),
+                picked.clone(),
+            ))
+        } else {
+            None
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NAMES: &[&str] = &[
+        "ZipRAR.by.CJVFX_0.2.0_x64-setup.exe",
+        "ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe",
+        "ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe",
+        "ZipRAR-portable.zip",
+        "ZipRAR-Legacy-x64-portable.zip",
+        "ZipRAR-Legacy-x86-portable.zip",
+        "ZipRAR.by.CJVFX_0.2.0_amd64.AppImage",
+        "ZipRAR.by.CJVFX_0.2.0_amd64.deb",
+    ];
+
+    #[test]
+    fn standard_windows_gets_standard_setup() {
+        assert_eq!(
+            pick_asset_name(NAMES, AssetKind::WindowsStandard).as_deref(),
+            Some("ZipRAR.by.CJVFX_0.2.0_x64-setup.exe")
+        );
+    }
+
+    #[test]
+    fn legacy_x64_gets_legacy_x64() {
+        assert_eq!(
+            pick_asset_name(NAMES, AssetKind::WindowsLegacyX64).as_deref(),
+            Some("ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe")
+        );
+    }
+
+    #[test]
+    fn legacy_x86_gets_legacy_x86() {
+        assert_eq!(
+            pick_asset_name(NAMES, AssetKind::WindowsLegacyX86).as_deref(),
+            Some("ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe")
+        );
+    }
+
+    #[test]
+    fn linux_gets_appimage() {
+        assert_eq!(
+            pick_asset_name(NAMES, AssetKind::Linux).as_deref(),
+            Some("ZipRAR.by.CJVFX_0.2.0_amd64.AppImage")
+        );
+    }
 }
 
 #[tauri::command]

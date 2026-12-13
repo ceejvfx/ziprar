@@ -20,6 +20,9 @@ pub struct Settings {
     pub update_auto_check: bool,
     pub update_beta: bool,
     pub cpu_limit: String, // "low" | "normal" | "high"
+    /// Path to the user's RARLAB Rar tool for RAR creation.
+    /// Empty = auto-detect.
+    pub rar_tool_path: String,
     pub first_run_done: bool,
     pub portable: bool,
 }
@@ -42,6 +45,7 @@ impl Default for Settings {
             update_auto_check: true,
             update_beta: false,
             cpu_limit: "normal".into(),
+            rar_tool_path: String::new(),
             first_run_done: false,
             portable: false,
         }

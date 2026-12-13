@@ -380,6 +380,18 @@ impl ProgressTracker {
         }
     }
 
+    /// Invoke the callback without waiting on the pause flag. Used by
+    /// external-tool operations (RAR creation) that cannot pause.
+    pub fn emit(&self, cb: &mut ProgressCb) -> Result<()> {
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err(EngineError::Cancelled);
+        }
+        match cb(self.snapshot()) {
+            Control::Continue => Ok(()),
+            Control::Cancel => Err(EngineError::Cancelled),
+        }
+    }
+
     pub fn set_current(&mut self, name: &str) {
         self.current_file = name.to_string();
     }

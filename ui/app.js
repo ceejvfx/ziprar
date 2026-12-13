@@ -18,6 +18,24 @@ async function call(cmd, args, demoFn) {
   if (demoFn) return demoFn(args || {});
   throw new Error("Command not available in demo mode: " + cmd);
 }
+function openExternal(url) {
+  if (TAURI?.opener?.openUrl) { TAURI.opener.openUrl(url); return; }
+  window.open(url, "_blank");
+}
+const APP_VERSION_FALLBACK = "0.2.0";
+let cachedAppVersion = APP_VERSION_FALLBACK;
+async function getAppVersion() {
+  try {
+    const v = await call("app_version", {}, () => APP_VERSION_FALLBACK);
+    if (v) cachedAppVersion = String(v);
+  } catch (e) { /* keep fallback */ }
+  return cachedAppVersion;
+}
+function fillAppVersion(el) {
+  if (!el) return;
+  el.textContent = cachedAppVersion;
+  getAppVersion().then((v) => { if (el.isConnected) el.textContent = v; });
+}
 function onEvent(name, handler) {
   if (listenFn) { listenFn(name, (e) => handler(e.payload)); }
   else { demoListeners[name] = demoListeners[name] || []; demoListeners[name].push(handler); }
@@ -105,6 +123,7 @@ const DEFAULT_SETTINGS = {
   autoCheckUpdates: true,
   betaChannel: false,
   extractDest: "",
+  rarToolPath: "",
 };
 const state = {
   archive: null,       // {path, name, format, entries, comment, total_size, total_packed, tempPath?}
@@ -984,6 +1003,50 @@ async function startExtract(o) {
   } catch (e) { errorDialog("Extraction could not start", String(e?.message || e)); }
 }
 
+/* ---------------- RAR creation (user's own RARLAB Rar) ---------------- */
+async function refreshRarStatus(el) {
+  if (!el) return;
+  try {
+    const st = await call("rar_tool_status", {}, () => ({ found: true, path: "C:\\Program Files\\WinRAR\\Rar.exe", version: "7.01", customPath: "" }));
+    el.textContent = st.found
+      ? `Found Rar${st.version ? " " + st.version : ""} at ${st.path}.`
+      : "Rar was not found on this PC yet — you will be asked to locate it.";
+    return st;
+  } catch { el.textContent = "Could not check for Rar."; return null; }
+}
+/* Returns true when Rar is available. When it is not, shows the
+   modern explainer dialog: locate rar.exe, get Rar from rarlab.com,
+   or fall back to ZIP (onUseZip). */
+function ensureRarTool(onUseZip) {
+  return new Promise(async (resolve) => {
+    let st = null;
+    try { st = await call("rar_tool_status", {}, () => ({ found: true, path: "C:\\Program Files\\WinRAR\\Rar.exe", version: "7.01", customPath: "" })); } catch { st = null; }
+    if (st?.found) { resolve(true); return; }
+    let decided = false;
+    Dialog.open({
+      title: "RAR creation needs Rar", icon: "i-archive",
+      body: `<p>Creating <strong>.rar</strong> files uses <strong>RARLAB's Rar</strong> tool — the same engine inside WinRAR. ZipRAR never bundles it, because RAR creation belongs to RARLAB.</p>
+             <p>Rar was not found on this PC. You can:</p>
+             <div class="info-box">${iconSvg("i-info")}<span><strong>Locate rar.exe</strong> if WinRAR/Rar is already installed, or <strong>get Rar</strong> (free trial) from rarlab.com and install it, then try again. ZIP and 7z creation work without it.</span></div>`,
+      buttons: [
+        { label: "Cancel", kind: "soft", action: (c) => { decided = true; resolve(false); c(); } },
+        { label: "Use ZIP instead", kind: "soft", action: (c) => { decided = true; if (onUseZip) onUseZip(); resolve(false); c(); } },
+        { label: "Get Rar from rarlab.com", kind: "soft", action: () => { openExternal("https://www.rarlab.com/download.htm"); } },
+        { label: "Locate rar.exe…", kind: "primary", action: async (c) => {
+            const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Program Files\\WinRAR\\Rar.exe"]);
+            if (!picked?.length) return;
+            try {
+              const st2 = await call("set_rar_tool_path", { path: picked[0] }, () => ({ found: true, path: picked[0], version: "7.01", customPath: picked[0] }));
+              if (st2?.found) { decided = true; toast(`Rar found: ${st2.path}`, "ok"); resolve(true); c(); }
+              else toast("That file does not look like Rar. Pick Rar.exe from the WinRAR folder.", "error");
+            } catch (e) { toast(String(e?.message || e), "error"); }
+          } },
+      ],
+      onClose: () => { if (!decided) resolve(false); },
+    });
+  });
+}
+
 /* ---------------- Create archive dialog ---------------- */
 const LEVELS = ["Store (no compression)", "Fastest", "Fast", "Normal", "Good", "Better", "Best", "Ultra"];
 const PRESETS = {
@@ -1021,6 +1084,10 @@ function openCreateDialog(prefillSources) {
     card.querySelector("#cr-comment-field").style.display = isSfx ? "none" : "";
     card.querySelector("#cr-safety").style.display = isSfx ? "none" : "";
     card.querySelector("#cr-sfx-note").hidden = !isSfx;
+    const isRar = fmt === "rar";
+    card.querySelector("#cr-rar-note").hidden = !isRar;
+    card.querySelector("#cr-rar-opts").hidden = !isRar;
+    if (isRar) refreshRarStatus(card.querySelector("#cr-rar-status"));
   };
   Dialog.open({
     title: "Create archive", icon: "i-add", width: "wide",
@@ -1042,9 +1109,19 @@ function openCreateDialog(prefillSources) {
         <div class="radio-row" id="cr-format">
           <button class="radio-pill ${s.format === "zip" ? "on" : ""}" data-f="zip">ZIP</button>
           <button class="radio-pill ${s.format === "7z" ? "on" : ""}" data-f="7z">7z (smaller)</button>
+          <button class="radio-pill ${s.format === "rar" ? "on" : ""}" data-f="rar">RAR</button>
           <button class="radio-pill" data-f="sfx">Self-extracting (.exe)</button>
         </div>
+        <div class="info-box" id="cr-rar-note" hidden>${iconSvg("i-info")}<span>RAR creation uses <strong>RARLAB's Rar</strong> on your PC. ZipRAR never bundles it. <span id="cr-rar-status">Checking for Rar…</span></span></div>
         <div class="info-box" id="cr-sfx-note" hidden>${iconSvg("i-info")}<span>A self-extracting archive is a Windows <strong>.exe</strong> that unpacks itself — the person receiving it does not need Archiver or WinRAR. On Linux, Archiver still produces the same Windows .exe for Windows recipients.</span></div></div>
+      <div class="d-section" id="cr-rar-opts" hidden><h4>RAR options</h4>
+        <div class="switch-row"><span class="sw-text">Solid archive<small>Packs files together for a smaller archive; slower to update later.</small></span>
+          <label class="switch"><input type="checkbox" id="cr-rar-solid"><span class="track"></span></label></div>
+        <div class="switch-row"><span class="sw-text">Recovery record<small>Adds repair data (3% larger) so a damaged archive can be fixed.</small></span>
+          <label class="switch"><input type="checkbox" id="cr-rar-recovery"><span class="track"></span></label></div>
+        <div class="switch-row"><span class="sw-text">Encrypt file names<small>With a password, also hides the file names inside (header encryption).</small></span>
+          <label class="switch"><input type="checkbox" id="cr-rar-headers" checked><span class="track"></span></label></div>
+      </div>
       <div class="field"><label class="f-label">Compression level</label>
         <div class="range-row"><input type="range" id="cr-level" min="0" max="7" step="1" value="${s.level}"><span class="range-val" id="cr-level-val"></span></div>
         <div class="f-hint">Higher = smaller file, slower to pack. Store keeps files as-is.</div></div>
@@ -1078,6 +1155,17 @@ function openCreateDialog(prefillSources) {
           const comment = card.querySelector("#cr-comment").value;
           const verify = card.querySelector("#cr-verify").checked;
           const manifest = card.querySelector("#cr-manifest").checked;
+          const rarSolid = card.querySelector("#cr-rar-solid")?.checked || false;
+          const rarRecovery = card.querySelector("#cr-rar-recovery")?.checked || false;
+          const rarHeaders = card.querySelector("#cr-rar-headers")?.checked ?? true;
+          if (fmt === "rar") {
+            const ok = await ensureRarTool(() => {
+              $$("#cr-format .radio-pill", card).forEach((x) => x.classList.toggle("on", x.dataset.f === "zip"));
+              syncOut(card);
+              card.querySelector("#cr-out-preview").textContent = card.querySelector("#cr-out").value;
+            });
+            if (!ok) return;
+          }
           c();
           if (fmt === "sfx") {
             // Self-extracting .exe: create_sfx returns {out, bytes} directly (no job).
@@ -1099,6 +1187,9 @@ function openCreateDialog(prefillSources) {
               sources, out, format: fmt, level,
               password: pw, splitSize, comment,
               verify, manifest,
+              solid: rarSolid,
+              recoveryRecord: rarRecovery,
+              encryptHeaders: rarHeaders,
             }, () => demoStartJob("create", label, 24000000, 18, { ok: true, created: out, verified: true }));
             trackJob(jobId, "create", label);
             openProgressDialog(jobId);
@@ -1250,7 +1341,9 @@ function openConvertDialog() {
         <div class="radio-row" id="cv-format">
           <button class="radio-pill on" data-f="7z">7z (smaller)</button>
           <button class="radio-pill" data-f="zip">ZIP (opens anywhere)</button>
-        </div></div>
+          <button class="radio-pill" data-f="rar">RAR (uses your Rar)</button>
+        </div>
+        <div class="f-hint">RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it.</div></div>
       <div class="field"><label class="f-label">Save as</label>
         <div class="input-row"><input class="text-input" id="cv-out"><button class="btn soft small" id="cv-browse">Browse…</button></div></div>`,
     buttons: [
@@ -1259,6 +1352,13 @@ function openConvertDialog() {
           const fmt = card.querySelector("#cv-format .on")?.dataset.f || "7z";
           const outPath = card.querySelector("#cv-out").value.trim();
           if (!outPath) { toast("Choose where to save the converted archive", "error"); return; }
+          if (fmt === "rar") {
+            const ok = await ensureRarTool(() => {
+              $$("#cv-format .radio-pill", card).forEach((x) => x.classList.toggle("on", x.dataset.f === "zip"));
+              card.querySelector("#cv-out").value = state.archive.path.replace(/\.[^.\\\/]+$/, "") + ".zip";
+            });
+            if (!ok) return;
+          }
           c();
           const label = `Converting to ${fmt.toUpperCase()}`;
           try {
@@ -1879,7 +1979,11 @@ function openSettingsDialog() {
           <div class="radio-row" id="st-format">
             <button class="radio-pill ${s.format === "zip" ? "on" : ""}" data-f="zip">ZIP</button>
             <button class="radio-pill ${s.format === "7z" ? "on" : ""}" data-f="7z">7z</button>
+            <button class="radio-pill ${s.format === "rar" ? "on" : ""}" data-f="rar">RAR</button>
           </div></div>
+        <div class="field"><label class="f-label">Rar tool for RAR creation</label>
+          <div class="input-row"><input class="text-input" id="st-rarpath" value="${esc(s.rarToolPath || "")}" placeholder="Auto-detect (WinRAR folder)"><button class="btn soft small" id="st-rar-browse">Browse…</button></div>
+          <div class="f-hint">RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. <span id="st-rar-status">Checking…</span></div></div>
         <div class="field"><label class="f-label">Default compression level</label>
           <div class="range-row"><input type="range" id="st-level" min="0" max="7" value="${s.level}"><span class="range-val" id="st-level-val"></span></div></div>
         ${sw("st-verify", "Verify after creating", "Re-read the finished archive and check every file.", s.verifyAfterCreate)}
@@ -1913,7 +2017,7 @@ function openSettingsDialog() {
       <div class="tab-page" data-page="about">
         <table class="kv">
           <tr><td>App</td><td>ZipRAR by CJVFX</td></tr>
-          <tr><td>Version</td><td id="st-version">0.1.0</td></tr>
+          <tr><td>Version</td><td id="st-version">0.2.0</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
           <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
@@ -1945,6 +2049,7 @@ function openSettingsDialog() {
           };
           state.view = state.settings.view;
           await saveSettings();
+          try { await call("set_rar_tool_path", { path: card.querySelector("#st-rarpath").value.trim() }, () => {}); } catch { /* best effort */ }
           applyTheme(); render();
           c(); toast("Settings saved", "ok");
         } },
@@ -1966,12 +2071,24 @@ function openSettingsDialog() {
       };
       card.querySelector("#st-dest-browse").onclick = browseInto("#st-extractdest", "C:\\Users\\Carl\\Desktop");
       card.querySelector("#st-watch-browse").onclick = browseInto("#st-watch", "D:\\Downloads");
+      refreshRarStatus(card.querySelector("#st-rar-status")).then((st) => {
+        if (st?.customPath) card.querySelector("#st-rarpath").value = st.customPath;
+      });
+      card.querySelector("#st-rar-browse").onclick = async () => {
+        const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Program Files\\WinRAR\\Rar.exe"]);
+        if (picked?.length) {
+          card.querySelector("#st-rarpath").value = picked[0];
+          const el = card.querySelector("#st-rar-status");
+          el.textContent = "Save settings to apply, then this line shows the detected Rar.";
+        }
+      };
       card.querySelector("#st-check-now").onclick = async () => {
         const out = card.querySelector("#st-check-result");
         out.textContent = "Checking…";
         const upd = await checkForUpdate(true);
         out.textContent = upd?.available ? `v${upd.version} is available.` : "You are up to date.";
       };
+      fillAppVersion(card.querySelector("#st-version"));
       fillDownloadCount(card.querySelector("#st-downloads"));
       card.querySelector("#st-about-whatsnew").onclick = () => openWhatsNewDialog();
       card.querySelector("#st-about-report").onclick = () => openReportDialog();
@@ -2021,6 +2138,7 @@ function openReportDialog() {
           } catch (e) { errorDialog("Could not open email", String(e?.message || e)); }
         } },
     ],
+    onOpen: () => { getAppVersion(); },
   });
 }
 function reportText(card) {
@@ -2035,7 +2153,7 @@ function reportText(card) {
     card.querySelector("#rp-steps").value || "(not provided)",
     "",
     "Contact: " + (card.querySelector("#rp-email").value || "(not provided)"),
-    "App version: 0.1.0 · " + (IS_DEMO ? "browser demo" : "desktop"),
+    "App version: " + cachedAppVersion + " · " + (IS_DEMO ? "browser demo" : "desktop"),
   ].join("\n");
 }
 function saveReportDraft(card) {
@@ -2052,7 +2170,7 @@ async function checkForUpdate(manual) {
   try {
     const upd = await call("check_update", { beta: state.settings.betaChannel }, () => new Promise((res) => setTimeout(() => res({
       available: true, version: "0.2.0",
-      notes: "• Faster 7z packing\n• Game Pack now finds AppData saves automatically\n• Fixed: extract progress bar on very large files",
+      notes: "• Create RAR archives with RARLAB's Rar on your PC\n• Windows 7, 8 and 8.1 support through the Legacy build\n• Convert archives to RAR as well as ZIP/7z",
     }), 500)));
     state.update = upd;
     renderTitlebar();
@@ -2066,7 +2184,7 @@ async function checkForUpdate(manual) {
 }
 function openWhatsNewDialog() {
   const upd = state.update;
-  const notes = upd?.notes || "• Low-space extraction that works even when the disk is nearly full\n• Game Pack with save folders and verified restore\n• Duplicate finder with Carl's exact duplicate rule\n• Send to phone over Wi-Fi with a QR code";
+  const notes = upd?.notes || "• Create RAR archives with RARLAB's Rar on your PC (solid, recovery record, split, password)\n• Windows 7, 8 and 8.1 support through the Legacy build\n• New logo: stacked violet archive books with a zipper\n• Low-space extraction that works even when the disk is nearly full\n• Game Pack with save folders and verified restore\n• Duplicate finder with Carl's exact duplicate rule\n• Send to phone over Wi-Fi with a QR code";
   Dialog.open({
     title: upd?.available ? `What's new in v${upd.version}` : "What's new", icon: "i-spark", width: "wide",
     body: `<p>${upd?.available ? "A new version of Archiver is ready. Your archives and settings stay as they are." : "Highlights of this version of Archiver:"}</p>
@@ -2088,12 +2206,12 @@ function openAboutDialog() {
   Dialog.open({
     title: "About ZipRAR", icon: "i-archive",
     body: `<div style="text-align:center;padding:6px 0 2px">
-        <span class="welcome-icon"><svg viewBox="0 0 32 32" style="width:52px;height:52px"><rect x="3" y="5" width="26" height="22" rx="5" fill="var(--accent)"/><path d="M11 10h10M11 15h10M11 20h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="23.5" cy="20" r="1.8" fill="#fff"/></svg></span>
+        <span class="welcome-icon"><img src="ziprar-icon.png" alt="ZipRAR logo" style="width:52px;height:52px;border-radius:12px"></span>
         <h3 style="font-size:18px;margin:8px 0 2px">ZipRAR by CJVFX</h3>
         <p class="muted">A modern archiver that feels familiar.<br>Made by Carl Justine Dagohoy.</p></div>
       <table class="kv">
-        <tr><td>Version</td><td>0.1.0</td></tr>
-        <tr><td>Platform</td><td>Windows + Linux (Tauri)</td></tr>
+        <tr><td>Version</td><td id="about-version">0.2.0</td></tr>
+        <tr><td>Platform</td><td>Windows 7/8/10/11 + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
         <tr><td>Downloads</td><td id="about-downloads">—</td></tr>
       </table>`,
@@ -2101,7 +2219,7 @@ function openAboutDialog() {
       { label: "What's new", kind: "soft", action: (c) => { c(); openWhatsNewDialog(); } },
       { label: "Close", kind: "primary" },
     ],
-    onOpen: (card) => { fillDownloadCount(card.querySelector("#about-downloads")); },
+    onOpen: (card) => { fillAppVersion(card.querySelector("#about-version")); fillDownloadCount(card.querySelector("#about-downloads")); },
   });
 }
 async function fillDownloadCount(el) {
@@ -2333,6 +2451,7 @@ async function init() {
   _inited = true;
   if (IS_DEMO) $("#demo-badge").hidden = false;
   await loadSettings();
+  getAppVersion();
   applyTheme();
   wireChrome();
   wireKeyboard();

@@ -317,6 +317,7 @@ kbd {
 #welcome[hidden] { display: none; }
 .welcome-card { text-align: center; max-width: 520px; width: 100%; }
 .welcome-icon svg { width: 64px; height: 64px; }
+.welcome-icon img { width: 72px; height: 72px; border-radius: 16px; }
 .welcome-card h2 { font-size: 22px; font-weight: 700; margin: 14px 0 8px; }
 .welcome-card p { color: var(--text-2); line-height: 1.55; }
 .welcome-actions { display: flex; gap: 8px; justify-content: center; margin: 20px 0 8px; flex-wrap: wrap; }

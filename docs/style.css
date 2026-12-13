@@ -6,7 +6,8 @@ a{color:var(--accent)}img{max-width:100%;height:auto}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 header.site{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:10}
 header.site .wrap{display:flex;align-items:center;gap:18px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
-.logo{font-weight:700;font-size:1.15rem;color:var(--text);text-decoration:none}
+.logo{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:1.15rem;color:var(--text);text-decoration:none}
+.logo-icon{width:28px;height:28px;border-radius:7px}
 .logo span{color:var(--accent)}
 nav.main{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
 nav.main a{color:var(--muted);text-decoration:none;font-size:.95rem}
@@ -50,4 +51,12 @@ ol.steps li{margin-bottom:8px}
 footer.site{border-top:1px solid var(--border);background:var(--surface);padding:30px 0;margin-top:30px;color:var(--muted);font-size:.92rem}
 footer.site .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 code{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-size:.9em}
+.dl-groups{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:10px 0 8px}
+.dl-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;min-width:260px;max-width:340px;flex:1}
+.dl-group-title{font-weight:700;margin:0 0 10px}
+.dl-group .dl{margin:0}
+.dl-group-note{color:var(--muted);font-size:.88rem;margin:10px 0 0}
+#changelog .card{margin-bottom:16px}
+.card ul{color:var(--muted);margin:0 0 10px;padding-left:20px}
+.card li{margin-bottom:6px}
 @media(max-width:640px){.hero h1{font-size:2rem}.hero{padding-top:40px}}

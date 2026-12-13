@@ -47,6 +47,7 @@ jobs:
       - name: Build SFX stub
         shell: bash
         run: |
+          if [ "${{ matrix.label }}" = "windows" ]; then export RUSTFLAGS="-C target-feature=+crt-static"; fi
           cargo build -p sfx-stub --release
           mkdir -p src-tauri/stub
           if [ "${{ matrix.label }}" = "windows" ]; then
@@ -64,6 +65,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           if [ "${{ matrix.label }}" = "windows" ]; then
+            export RUSTFLAGS="-C target-feature=+crt-static"
             tauri build --bundles nsis
           else
             tauri build --bundles appimage,deb
@@ -101,6 +103,18 @@ jobs:
           Run-Cli @("list", "smoke.zip")
           Run-Cli @("extract", "smoke.zip", "smoke-out")
           if (-not (Test-Path (Join-Path $smoke "smoke-out/test.txt"))) { throw "CLI extract failed" }
+          # RAR creation without RARLAB's Rar installed must fail gracefully
+          # with a clear message (never a crash, never a bundled Rar).
+          $rarOut = Join-Path $smoke "rar-cli.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList @("create", "--format", "rar", "smoke.rar", "test.txt") -Wait -PassThru -WorkingDirectory $smoke -RedirectStandardError $rarOut -RedirectStandardOutput (Join-Path $smoke "rar-cli-out.txt")
+          if ($p.ExitCode -eq 0) {
+            # Rar happens to be installed on this runner: the archive must test OK.
+            Run-Cli @("test", "smoke.rar")
+          } else {
+            $msg = Get-Content $rarOut -Raw
+            if ($msg -notmatch "Rar") { throw "RAR-missing error message unclear: $msg" }
+            Write-Host "RAR creation correctly reported missing Rar: $msg"
+          }
           $un = "C:\Program Files\ZipRAR by CJVFX\uninstall.exe"
           Start-Process -FilePath $un -ArgumentList "/S" -Wait
           Start-Sleep -Seconds 3
@@ -120,6 +134,12 @@ jobs:
           xvfb-run -a "$APPIMAGE" --appimage-extract-and-run test "$SMOKE/smoke.zip"
           xvfb-run -a "$APPIMAGE" --appimage-extract-and-run extract "$SMOKE/smoke.zip" "$SMOKE/smoke-out"
           test -f "$SMOKE/smoke-out/test.txt"
+          # RAR creation without Rar must fail gracefully with a clear message.
+          if xvfb-run -a "$APPIMAGE" --appimage-extract-and-run create --format rar "$SMOKE/smoke.rar" "$SMOKE/test.txt" 2>"$SMOKE/rar-err.txt"; then
+            xvfb-run -a "$APPIMAGE" --appimage-extract-and-run test "$SMOKE/smoke.rar"
+          else
+            grep -q "Rar" "$SMOKE/rar-err.txt" || { echo "RAR-missing message unclear"; cat "$SMOKE/rar-err.txt"; exit 1; }
+          fi
           DEB=$(ls target/release/bundle/deb/*.deb | head -1)
           sudo dpkg -i "$DEB" || sudo apt-get install -f -y
           ZipRAR --version || /usr/bin/ZipRAR --version || ziprar --version || /usr/bin/ziprar --version
@@ -136,8 +156,168 @@ jobs:
             target/release/bundle/deb/*.deb
           if-no-files-found: ignore
 
+  build-legacy:
+    needs: engine-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-win7-windows-msvc
+            cab_sha256: 7622281cf83de1a35e3a471f432f7a897d65f0a7d3975df08512b7b253dd45c7
+          - arch: x86
+            target: i686-win7-windows-msvc
+            cab_sha256: c507e0df03fe941f6669b74faf713545708653d568d1dce1e683cbe707382253
+    # windows-2022 ships the VS2022 v143 toolset (MSVC 14.44), the last
+    # MSVC whose CRT/STL still targets Windows 7. The win7 Rust targets
+    # are Tier 3 (no prebuilt std), so nightly + build-std is required:
+    # since Rust 1.78 the ordinary *-pc-windows-* targets baseline
+    # Windows 10 and their std may import Windows 10-only APIs.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Enable build-std for Win7 targets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .cargo | Out-Null
+          Set-Content .cargo/config.toml -Encoding ascii -Value '[unstable]','build-std = ["std", "panic_unwind"]'
+
+      - name: Fetch WebView2 Fixed Version Runtime 109 (Windows 7/8 support)
+        shell: pwsh
+        run: |
+          $arch = "${{ matrix.arch }}"
+          $url = "https://github.com/westinyang/WebView2RuntimeArchive/releases/download/109.0.1518.78/Microsoft.WebView2.FixedVersionRuntime.109.0.1518.78.$arch.cab"
+          $cab = Join-Path $env:RUNNER_TEMP "wv2.cab"
+          Invoke-WebRequest -Uri $url -OutFile $cab
+          $hash = (Get-FileHash $cab -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "${{ matrix.cab_sha256 }}") { throw "WebView2 cab hash mismatch: $hash" }
+          $expandDir = Join-Path $env:RUNNER_TEMP "wv2-expand"
+          New-Item -ItemType Directory -Force $expandDir | Out-Null
+          & expand.exe $cab -F:* $expandDir | Out-Null
+          $exe = Get-ChildItem $expandDir -Recurse -Filter msedgewebview2.exe | Select-Object -First 1
+          if (-not $exe) { throw "msedgewebview2.exe not found in cab" }
+          $runtimeDir = $exe.Directory.FullName
+          New-Item -ItemType Directory -Force src-tauri/webview2-fixed | Out-Null
+          Copy-Item -Recurse "$runtimeDir/*" src-tauri/webview2-fixed/
+          if (-not (Test-Path src-tauri/webview2-fixed/msedgewebview2.exe)) { throw "fixed runtime staging failed" }
+          Write-Host "WebView2 109 fixed runtime staged from $runtimeDir"
+
+      - name: Build SFX stub (legacy target)
+        shell: pwsh
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          cargo build -p sfx-stub --release --target ${{ matrix.target }}
+          New-Item -ItemType Directory -Force src-tauri/stub | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/sfx-stub.exe" src-tauri/stub/sfx-stub.exe
+
+      - name: Install Tauri CLI
+        run: npm install -g @tauri-apps/cli@^2
+
+      - name: Build legacy app (static CRT, fixed WebView2)
+        shell: pwsh
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          # Rewrite the (ephemeral CI) config in place: a --config merge would
+          # keep the base "silent" key, which fixedRuntime does not accept.
+          $confPath = 'src-tauri/tauri.conf.json'
+          $conf = Get-Content $confPath -Raw | ConvertFrom-Json
+          $conf.bundle.windows.webviewInstallMode = [pscustomobject]@{ type = 'fixedRuntime'; path = 'webview2-fixed' }
+          $conf.bundle.windows.nsis.installerHooks = 'installer-hooks-legacy.nsh'
+          $conf | ConvertTo-Json -Depth 100 | Set-Content $confPath -Encoding utf8
+          tauri build --target ${{ matrix.target }} --bundles nsis
+
+      - name: Check legacy binary imports (Windows 7 baseline)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products * -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          if (-not $dumpbin) { throw "dumpbin.exe not found" }
+          # Direct imports of these Windows 8/10-only APIs would stop the
+          # binary from even loading on Windows 7. Delay-load imports are
+          # acceptable (they fail only if actually called).
+          $bad = @('GetSystemTimePreciseAsFileTime','ProcessPrng','WaitOnAddress','WakeByAddressSingle','WakeByAddressAll','SetProcessDpiAwarenessContext','GetDpiForWindow','AdjustWindowRectExForDpi')
+          foreach ($bin in @("target/${{ matrix.target }}/release/ZipRAR.exe", "src-tauri/stub/sfx-stub.exe")) {
+            $imports = (& $dumpbin /nologo /imports $bin) -join "`n"
+            $direct = ($imports -split "Delay import") | Select-Object -First 1
+            foreach ($fn in $bad) {
+              if ($direct -match [regex]::Escape($fn)) { throw "$bin directly imports $fn, which does not exist on Windows 7" }
+            }
+            Write-Host "Import check passed for $bin"
+          }
+
+      - name: Package legacy installer + portable
+        shell: pwsh
+        run: |
+          $ver = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $arch = "${{ matrix.arch }}"
+          $setup = Get-ChildItem "target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          $setupName = "ZipRAR.by.CJVFX_${ver}_Legacy-$arch-setup.exe"
+          Copy-Item $setup.FullName $setupName
+          New-Item -ItemType Directory -Force portable/ZipRAR | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/ZipRAR.exe" portable/ZipRAR/ZipRAR.exe
+          Copy-Item -Recurse src-tauri/stub portable/ZipRAR/stub
+          Copy-Item -Recurse src-tauri/webview2-fixed portable/ZipRAR/webview2-fixed
+          New-Item portable/ZipRAR/portable.txt -ItemType File | Out-Null
+          Compress-Archive -Path portable/ZipRAR/* -DestinationPath "ZipRAR-Legacy-$arch-portable.zip"
+
+      - name: Legacy smoke test (silent install, CLI, uninstall)
+        shell: pwsh
+        run: |
+          $ver = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $arch = "${{ matrix.arch }}"
+          $installer = "ZipRAR.by.CJVFX_${ver}_Legacy-$arch-setup.exe"
+          Start-Process -FilePath (Resolve-Path $installer) -ArgumentList "/S" -Wait
+          $candidates = @(
+            "C:\Program Files\ZipRAR by CJVFX\ZipRAR.exe",
+            "C:\Program Files (x86)\ZipRAR by CJVFX\ZipRAR.exe"
+          )
+          $exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw "Legacy installed exe not found" }
+          $installDir = Split-Path $exe
+          # The bundled fixed WebView2 runtime must be present beside the exe
+          # (directly or in a subfolder).
+          $wv = Get-ChildItem $installDir -Recurse -Filter msedgewebview2.exe | Select-Object -First 1
+          if (-not $wv) { throw "Bundled WebView2 fixed runtime missing from install" }
+          Write-Host "Bundled WebView2: $($wv.FullName)"
+          $smoke = Join-Path $env:RUNNER_TEMP "ziprar-legacy-smoke"
+          New-Item -ItemType Directory -Force $smoke | Out-Null
+          "hello legacy" | Out-File (Join-Path $smoke "test.txt")
+          function Run-Cli([string[]]$cliArgs) {
+            $p = Start-Process -FilePath $exe -ArgumentList $cliArgs -Wait -PassThru -WorkingDirectory $smoke
+            if ($p.ExitCode -ne 0) { throw "CLI failed ($($cliArgs -join ' ')) exit $($p.ExitCode)" }
+          }
+          Run-Cli @("--version")
+          Run-Cli @("create", "smoke.zip", "test.txt")
+          Run-Cli @("test", "smoke.zip")
+          Run-Cli @("extract", "smoke.zip", "smoke-out")
+          if (-not (Test-Path (Join-Path $smoke "smoke-out/test.txt"))) { throw "Legacy CLI extract failed" }
+          $un = Join-Path $installDir "uninstall.exe"
+          Start-Process -FilePath $un -ArgumentList "/S" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path $exe) { throw "Legacy uninstall left the exe behind" }
+          Write-Host "Legacy smoke test passed ($arch)"
+
+      - name: Upload legacy artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ziprar-legacy-${{ matrix.arch }}
+          path: |
+            ZipRAR.by.CJVFX_*_Legacy-*-setup.exe
+            ZipRAR-Legacy-*-portable.zip
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, build-legacy]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -152,16 +332,24 @@ jobs:
           files: |
             dist/**/*-setup.exe
             dist/**/ZipRAR-portable.zip
+            dist/**/ZipRAR-Legacy-*-portable.zip
             dist/**/*.AppImage
             dist/**/*.deb
           generate_release_notes: true
           body: |
-            Archiver by CJVFX — a modern, lightweight archiver for Windows 10+ and Linux.
+            ## What's new in v0.2.0
 
-            Windows 10 or higher is required on Windows (WebView2 runtime; the installer includes the bootstrapper). Windows 7/8 are not supported.
+            - **Create RAR archives** — ZipRAR now creates .rar files using RARLAB's Rar tool on your PC (solid archives, recovery record, split volumes, password with optional header encryption). RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. If Rar is not installed, ZipRAR guides you to locate rar.exe or get Rar from rarlab.com.
+            - **Windows 7, 8 and 8.1 support** — new Legacy builds (64-bit and 32-bit) bundle the WebView2 Fixed Version Runtime 109, the last WebView2 for Windows 7/8. The standard build remains for Windows 10/11. The in-app updater automatically offers the right build for your Windows version.
+            - Convert archives to RAR as well as ZIP/7z.
+            - **New logo** — stacked violet archive books with a zipper, across the app, installers and website.
 
-            Downloads:
-            - Windows installer (.exe) — recommended
-            - Windows portable (.zip) — no install, settings beside the exe
-            - Linux AppImage — chmod +x and run
-            - Linux .deb — Debian/Ubuntu package
+            ## Downloads
+
+            - **Windows 10/11 (recommended):** `ZipRAR.by.CJVFX_0.2.0_x64-setup.exe`
+            - **Windows 7/8/8.1 64-bit:** `ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe`
+            - **Windows 7/8/8.1 32-bit:** `ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe`
+            - **Portable (no install):** `ZipRAR-portable.zip`, `ZipRAR-Legacy-x64-portable.zip`, `ZipRAR-Legacy-x86-portable.zip`
+            - **Linux:** AppImage (chmod +x and run) and .deb (Debian/Ubuntu)
+
+            Legacy installers are larger because they include the WebView2 runtime so they work offline on older PCs.

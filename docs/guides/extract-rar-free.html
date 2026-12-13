@@ -3,29 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to Extract RAR Files for Free on Windows 10/11 &amp; Linux — ZipRAR Guide</title>
-<meta name="description" content="Learn how to open and extract RAR files for free on Windows 10, Windows 11 and Linux. Step-by-step guide for password-protected and multi-part RAR archives.">
+<title>How to Extract RAR Files for Free on Windows 7, 8, 10, 11 &amp; Linux — ZipRAR Guide</title>
+<meta name="description" content="Learn how to open and extract RAR files for free on Windows 7, 8, 10, 11 and Linux. Step-by-step guide for password-protected and multi-part RAR archives.">
 <meta name="keywords" content="extract rar free, open rar file, rar extractor, how to unzip rar, rar opener windows 11, extract rar linux">
 <link rel="canonical" href="https://ceejvfx.github.io/ziprar/guides/extract-rar-free.html">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ZipRAR by CJVFX">
-<meta property="og:title" content="How to Extract RAR Files for Free on Windows 10/11 &amp; Linux">
+<meta property="og:title" content="How to Extract RAR Files for Free on Windows 7, 8, 10, 11 &amp; Linux">
 <meta property="og:description" content="Step-by-step: open any RAR file for free — including password-protected and multi-part archives — on Windows and Linux.">
 <meta property="og:url" content="https://ceejvfx.github.io/ziprar/guides/extract-rar-free.html">
 <meta property="og:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp">
 <meta property="og:image:alt" content="ZipRAR window extracting an archive with the Extract To button">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="How to Extract RAR Files for Free on Windows 10/11 &amp; Linux">
+<meta name="twitter:title" content="How to Extract RAR Files for Free on Windows 7, 8, 10, 11 &amp; Linux">
 <meta name="twitter:description" content="Step-by-step guide to opening RAR files for free on Windows and Linux.">
 <meta name="twitter:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../images/ziprar-icon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../style.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "HowTo",
-  "name": "How to extract RAR files for free on Windows 10/11 and Linux",
-  "description": "Extract a RAR archive for free using ZipRAR, a free open-source archiver for Windows 10+ and Linux.",
+  "name": "How to extract RAR files for free on Windows 7, 8, 10, 11 and Linux",
+  "description": "Extract a RAR archive for free using ZipRAR, a free open-source archiver for Windows 7, 8, 8.1, 10, 11 and Linux.",
   "totalTime": "PT3M",
   "tool": [{"@type": "HowToTool", "name": "ZipRAR by CJVFX (free)"}],
   "step": [
@@ -51,7 +54,7 @@
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="logo" href="../">Zip<span>RAR</span> by CJVFX</a>
+    <a class="logo" href="../"><img class="logo-icon" src="../images/ziprar-icon.png" alt="" width="28" height="28">Zip<span>RAR</span> by CJVFX</a>
     <nav class="main" aria-label="Main">
       <a href="../#features">Features</a>
       <a href="../#compare">Compare</a>
@@ -65,16 +68,17 @@
 <main class="wrap">
   <p class="crumbs"><a href="../">Home</a> › <a href="../#guides">Guides</a> › How to extract RAR files for free</p>
   <article class="guide">
-    <h1>How to extract RAR files for free on Windows 10/11 &amp; Linux</h1>
-    <p class="lede">Someone sent you a <code>.rar</code> file and Windows won't open it? You don't need to buy anything. This guide shows how to extract RAR files for free in about three minutes — on Windows 10, Windows 11, and Linux — including password-protected and multi-part archives.</p>
+    <h1>How to extract RAR files for free on Windows 7, 8, 10, 11 &amp; Linux</h1>
+    <p class="lede">Someone sent you a <code>.rar</code> file and Windows won't open it? You don't need to buy anything. This guide shows how to extract RAR files for free in about three minutes — on Windows 7, 8, 10, 11, and Linux — including password-protected and multi-part archives.</p>
 
     <h2>What is a RAR file?</h2>
-    <p>RAR is a compressed archive format created by RARLAB (the makers of WinRAR). Like ZIP, a RAR file packs many files into one smaller file for easier sending and storing. Windows can open ZIP files by itself, but RAR, 7z and TAR files need an archiver app. The good news: <em>extracting</em> RAR is free for everyone — only <em>creating</em> RAR files requires WinRAR, because the format is proprietary.</p>
+    <p>RAR is a compressed archive format created by RARLAB (the makers of WinRAR). Like ZIP, a RAR file packs many files into one smaller file for easier sending and storing. Windows can open ZIP files by itself, but RAR, 7z and TAR files need an archiver app. The good news: <em>extracting</em> RAR is free for everyone. <em>Creating</em> RAR files uses RARLAB's own Rar tool — ZipRAR can create RAR archives when Rar is installed on your PC, and it never bundles Rar itself.</p>
 
     <h2 id="step1">Step 1: Install a free RAR extractor</h2>
     <p>We'll use <a href="../#download">ZipRAR</a>, a free, open-source archiver with a modern Windows 11 design and a familiar WinRAR-style layout. Other honest options are <a href="winrar-alternative.html">7-Zip and PeaZip</a> — the steps below are nearly identical in all of them.</p>
     <ul>
-      <li><strong>Windows 10/11:</strong> download the installer (<code>.exe</code>) from the <a href="https://github.com/ceejvfx/ziprar/releases/latest">official GitHub Releases page</a> and run it. A portable ZIP version is also available if you prefer no installation. ZipRAR needs Windows 10 (1803) or newer.</li>
+      <li><strong>Windows 10/11:</strong> download the standard installer (<code>.exe</code>) from the <a href="https://github.com/ceejvfx/ziprar/releases/latest">official GitHub Releases page</a> and run it. A portable ZIP version is also available if you prefer no installation.</li>
+      <li><strong>Windows 7/8/8.1:</strong> download the <strong>Legacy</strong> installer instead — 64-bit for most PCs (32-bit only if your PC runs 32-bit Windows; Windows 7 needs Service Pack 1). Legacy portable ZIPs are available too.</li>
       <li><strong>Linux:</strong> download the AppImage (make it executable with <code>chmod +x</code>, then run it) or install the <code>.deb</code> package on Debian/Ubuntu.</li>
     </ul>
     <div class="callout"><strong>Stay safe:</strong> only download archivers from their official pages. Random “free RAR opener” sites often bundle ads or worse. ZipRAR's only official download source is its GitHub Releases page.</div>
@@ -108,13 +112,13 @@
     <h3>Windows still won't open RAR files by double-clicking</h3>
     <p>Right-click a RAR file → <em>Open with</em> → <em>Choose another app</em> → ZipRAR → “Always”. You can also set file associations inside ZipRAR's Settings.</p>
     <h3>I'm on Windows 7 or 8</h3>
-    <p>ZipRAR requires Windows 10+. On older Windows, 7-Zip extracts RAR files for free — see our <a href="winrar-alternative.html">WinRAR alternative comparison</a> for details.</p>
+    <p>Download ZipRAR's <strong>Legacy build</strong> — it supports Windows 7 SP1, 8 and 8.1 (most PCs: 64-bit). The standard build is for Windows 10/11. See the <a href="../#all-downloads">download table</a> to pick the right file.</p>
 
     <h2>Creating archives instead?</h2>
-    <p>To send files to someone else, select them, right-click, and choose <em>Add to archive</em>. ZipRAR creates ZIP and 7z files (7z usually compresses smaller). Creating <em>RAR</em> files is only possible with WinRAR, since RARLAB owns the format — but ZIP and 7z open on every computer, so they're the better choice for sharing anyway.</p>
+    <p>To send files to someone else, select them, right-click, and choose <em>Add to archive</em>. ZipRAR creates ZIP and 7z files (7z usually compresses smaller), and since v0.2.0 it can also create <em>RAR</em> files: RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it — install Rar (or WinRAR) from RARLAB and ZipRAR detects <code>rar.exe</code> automatically. For sharing with anyone, ZIP and 7z are still the safest bet because they open on every computer.</p>
 
     <div class="callout">
-      <strong>Ready to open that RAR file?</strong> <a href="../#download">Download ZipRAR free</a> for Windows or Linux — no trial, no nags, works offline. Next guides: <a href="winrar-alternative.html">best free WinRAR alternatives</a> · <a href="low-disk-space.html">extracting on a nearly full disk</a>.
+      <strong>Ready to open that RAR file?</strong> <a href="../#download">Download ZipRAR free</a> for Windows 7, 8, 10, 11 or Linux — no trial, no nags, works offline. Next guides: <a href="winrar-alternative.html">best free WinRAR alternatives</a> · <a href="low-disk-space.html">extracting on a nearly full disk</a>.
     </div>
   </article>
 </main>

@@ -5,3 +5,4 @@
 src-tauri/stub/sfx-stub
 src-tauri/stub/sfx-stub.exe
 *.log
+src-tauri/webview2-fixed/

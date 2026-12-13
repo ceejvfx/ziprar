@@ -870,9 +870,9 @@ fn convert_zip_7z_zip_roundtrip() {
 
     let mut p = noop_progress();
     let seven = tmp.path().join("a.7z");
-    convert_archive(&zip, CreateFormat::SevenZ, &seven, None, &mut p).unwrap();
+    convert_archive(&zip, CreateFormat::SevenZ, &seven, None, None, &mut p).unwrap();
     let zip2 = tmp.path().join("b.zip");
-    convert_archive(&seven, CreateFormat::Zip, &zip2, None, &mut p).unwrap();
+    convert_archive(&seven, CreateFormat::Zip, &zip2, None, None, &mut p).unwrap();
 
     let dest = tmp.path().join("out");
     let mut c = noop_conflict();
@@ -988,7 +988,7 @@ fn delete_entries_rebuilds_and_tests() {
     // 7z delete too.
     let seven = tmp.path().join("a.7z");
     let mut p = noop_progress();
-    convert_archive(&zip, CreateFormat::SevenZ, &seven, None, &mut p).unwrap();
+    convert_archive(&zip, CreateFormat::SevenZ, &seven, None, None, &mut p).unwrap();
     delete_entries(&seven, &["also.txt".to_string()], None).unwrap();
     let info = list_archive(&seven, None).unwrap();
     assert_eq!(info.entries.iter().filter(|e| !e.is_dir).count(), 1);
@@ -1493,7 +1493,7 @@ fn convert_zip_to_zip_preserves_comment() {
     set_comment(&zip, "preserved comment").unwrap();
     let zip2 = tmp.path().join("b.zip");
     let mut p = noop_progress();
-    convert_archive(&zip, CreateFormat::Zip, &zip2, None, &mut p).unwrap();
+    convert_archive(&zip, CreateFormat::Zip, &zip2, None, None, &mut p).unwrap();
     assert_eq!(get_comment(&zip2).unwrap().as_deref(), Some("preserved comment"));
 }
 
@@ -1595,4 +1595,68 @@ fn empty_directory_source() {
     let mut c = noop_conflict();
     extract(&zip, &extract_opts(&dest), &mut p, &mut c).unwrap();
     assert!(dest.join("emptydir").is_dir());
+}
+
+#[cfg(unix)]
+fn fake_rar_tool(dir: &Path) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let script = dir.join("rar");
+    let body = r#"#!/bin/sh
+archive=""
+for a in "$@"; do
+  case "$a" in
+    @*) ;;
+    -*) ;;
+    a) ;;
+    *) archive="$a" ;;
+  esac
+done
+echo "Creating archive $archive"
+echo "Adding file   100%"
+printf 'Rar!fake' > "$archive"
+exit 0
+"#;
+    std::fs::write(&script, body).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    script
+}
+
+#[cfg(unix)]
+#[test]
+fn rar_create_via_user_tool() {
+    let tmp = TempDir::new().unwrap();
+    let tool = fake_rar_tool(tmp.path());
+    let sources = make_tree(tmp.path());
+    let out = tmp.path().join("made.rar");
+    let opts = CreateOptions {
+        format: CreateFormat::Rar,
+        rar_tool: Some(tool),
+        solid: true,
+        recovery_record: true,
+        ..Default::default()
+    };
+    let mut p = noop_progress();
+    let report = create_archive(&sources, &out, &opts, &mut p).unwrap();
+    assert!(report.files_added > 0);
+    assert!(report.bytes_out > 0);
+    assert!(out.exists());
+}
+
+#[test]
+fn rar_create_without_tool_errors() {
+    let tmp = TempDir::new().unwrap();
+    let sources = make_tree(tmp.path());
+    let out = tmp.path().join("nope.rar");
+    let opts = CreateOptions {
+        format: CreateFormat::Rar,
+        rar_tool: Some(tmp.path().join("missing-rar.exe")),
+        ..Default::default()
+    };
+    let mut p = noop_progress();
+    let res = create_archive(&sources, &out, &opts, &mut p);
+    assert!(
+        matches!(res, Err(EngineError::RarToolNotFound(_))),
+        "{res:?}"
+    );
+    assert!(!out.exists());
 }

@@ -19,6 +19,9 @@
 <meta name="twitter:title" content="How to Extract a ZIP When Your Disk Is Almost Full">
 <meta name="twitter:description" content="Low-space extraction explained: the ZIP shrinks as it extracts, so a nearly full disk can still open big archives.">
 <meta name="twitter:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../images/ziprar-icon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../style.css">
 <script type="application/ld+json">
 {
@@ -30,7 +33,7 @@
   "author": {"@type": "Person", "name": "Carl Justine Dagohoy", "alternateName": "CJVFX"},
   "publisher": {"@type": "Organization", "name": "CJVFX"},
   "datePublished": "2026-12-13",
-  "dateModified": "2026-12-13",
+  "dateModified": "2026-12-14",
   "mainEntityOfPage": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html"
 }
 </script>
@@ -65,7 +68,7 @@
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="logo" href="../">Zip<span>RAR</span> by CJVFX</a>
+    <a class="logo" href="../"><img class="logo-icon" src="../images/ziprar-icon.png" alt="" width="28" height="28">Zip<span>RAR</span> by CJVFX</a>
     <nav class="main" aria-label="Main">
       <a href="../#features">Features</a>
       <a href="../#compare">Compare</a>
@@ -107,7 +110,7 @@
 
     <h2>Step by step</h2>
     <ol class="steps">
-      <li><a href="../#download">Download ZipRAR free</a> (Windows 10+ or Linux) and open your ZIP file. The status bar shows the total size and “Low-space mode ready” when the archive supports it.</li>
+      <li><a href="../#download">Download ZipRAR free</a> (Windows 7, 8, 10, 11 or Linux — use the Legacy build on Windows 7/8/8.1) and open your ZIP file. The status bar shows the total size and “Low-space mode ready” when the archive supports it.</li>
       <li>Click <strong>Extract To</strong>, pick the destination folder, and turn on <strong>Low-space extraction</strong>. Check the “space needed” line — it should now fit your free space.</li>
       <li>Start extraction. Watch the ZIP shrink in the progress view as files complete. You can pause or cancel; already-extracted files are kept, and the remaining archive stays valid.</li>
       <li>When it finishes, delete the emptied ZIP to reclaim the last of the space.</li>

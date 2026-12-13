@@ -94,7 +94,9 @@ pub fn test_archive(path: &Path, password: Option<&str>) -> Result<TestReport> {
     }
 }
 
-/// Create a ZIP or 7z archive from files/directories.
+/// Create a ZIP, 7z or RAR archive from files/directories. RAR
+/// creation runs the user's own RARLAB Rar tool (see `rar_create`)
+/// and fails with [`EngineError::RarToolNotFound`] when it is absent.
 ///
 /// Directory sources contribute their own name as the archive root.
 /// With `split_size`, the finished archive is written as raw volumes
@@ -146,50 +148,66 @@ pub fn create_from_pairs(
         opts.cancelled.clone(),
     );
 
-    // Write to a temp file first when splitting, so volumes are exact
-    // slices of a finished archive.
-    let (write_path, temp_guard) = match opts.split_size {
-        Some(_) => {
-            let dir = make_temp_dir("create")?;
-            let tmp = dir.join("archive.tmp");
-            (tmp.clone(), Some(dir))
+    // RAR creation is delegated to the user's RARLAB Rar tool,
+    // which handles splitting natively (`.partN.rar` volumes).
+    let (files_added, bytes_in, volumes, bytes_out) = match opts.format {
+        CreateFormat::Rar => {
+            crate::rar_create::create_rar(pairs, extra_entries, out, opts, &mut tracker, progress)?
         }
-        None => (out.to_path_buf(), None),
-    };
-
-    let (files_added, bytes_in) = match opts.format {
-        CreateFormat::Zip => {
-            let file = std::fs::File::create(&write_path)?;
-            zip_ops::write_zip(pairs, extra_entries, file, opts, &mut tracker, progress)?
-        }
-        CreateFormat::SevenZ => {
-            sevenz_ops::write_7z(pairs, extra_entries, &write_path, opts, &mut tracker, progress)?
+        CreateFormat::Zip | CreateFormat::SevenZ => {
+            // Write to a temp file first when splitting, so volumes
+            // are exact slices of a finished archive.
+            let (write_path, temp_guard) = match opts.split_size {
+                Some(_) => {
+                    let dir = make_temp_dir("create")?;
+                    let tmp = dir.join("archive.tmp");
+                    (tmp.clone(), Some(dir))
+                }
+                None => (out.to_path_buf(), None),
+            };
+            let (files_added, bytes_in) = match opts.format {
+                CreateFormat::Zip => {
+                    let file = std::fs::File::create(&write_path)?;
+                    zip_ops::write_zip(pairs, extra_entries, file, opts, &mut tracker, progress)?
+                }
+                _ => sevenz_ops::write_7z(
+                    pairs,
+                    extra_entries,
+                    &write_path,
+                    opts,
+                    &mut tracker,
+                    progress,
+                )?,
+            };
+            let (volumes, bytes_out) = match opts.split_size {
+                Some(split) if split > 0 => {
+                    let volumes = split_file(&write_path, out, split)?;
+                    let bytes_out = volumes
+                        .iter()
+                        .filter_map(|v| std::fs::metadata(v).ok())
+                        .map(|m| m.len())
+                        .sum();
+                    (volumes, bytes_out)
+                }
+                _ => (
+                    Vec::new(),
+                    std::fs::metadata(out).map(|m| m.len()).unwrap_or(0),
+                ),
+            };
+            if let Some(dir) = temp_guard {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+            (files_added, bytes_in, volumes, bytes_out)
         }
     };
 
     let mut report = CreateReport {
         files_added,
         bytes_in,
+        bytes_out,
+        volumes,
         ..Default::default()
     };
-
-    match opts.split_size {
-        Some(split) if split > 0 => {
-            let volumes = split_file(&write_path, out, split)?;
-            report.bytes_out = volumes
-                .iter()
-                .filter_map(|v| std::fs::metadata(v).ok())
-                .map(|m| m.len())
-                .sum();
-            report.volumes = volumes;
-        }
-        _ => {
-            report.bytes_out = std::fs::metadata(out).map(|m| m.len()).unwrap_or(0);
-        }
-    }
-    if let Some(dir) = temp_guard {
-        let _ = std::fs::remove_dir_all(dir);
-    }
 
     if opts.verify_after {
         let test_target = if report.volumes.is_empty() {
@@ -310,7 +328,7 @@ pub fn delete_entries(path: &Path, entries_to_delete: &[String], password: Optio
         ArchiveFormat::Zip => zip_ops::delete_entries_zip(path, entries_to_delete, password),
         ArchiveFormat::SevenZ => sevenz_ops::delete_entries_7z(path, entries_to_delete, password),
         ArchiveFormat::Rar => Err(EngineError::unsupported(
-            "RAR archives cannot be modified (RAR creation is proprietary)",
+            "RAR archives cannot be modified in place; convert to ZIP/7z first, or recreate the RAR",
         )),
         f if f.is_tar_family() || f.is_single_file() => Err(EngineError::unsupported(format!(
             "deleting entries from {} archives is not supported; convert to ZIP/7z first",
@@ -320,7 +338,7 @@ pub fn delete_entries(path: &Path, entries_to_delete: &[String], password: Optio
     }
 }
 
-/// Convert an archive to ZIP or 7z by extracting to a temp directory and
+/// Convert an archive to ZIP, 7z or RAR by extracting to a temp directory and
 /// re-creating. A ZIP comment is preserved. When `password` is given it
 /// decrypts the source and encrypts the result with the same password.
 pub fn convert_archive(
@@ -328,6 +346,7 @@ pub fn convert_archive(
     out_format: CreateFormat,
     out_path: &Path,
     password: Option<&str>,
+    rar_tool: Option<&Path>,
     progress: &mut ProgressCb,
 ) -> Result<CreateReport> {
     let comment = get_comment(path).ok().flatten();
@@ -360,6 +379,7 @@ pub fn convert_archive(
                 format: out_format,
                 password: password.map(|s| s.to_string()),
                 comment,
+                rar_tool: rar_tool.map(|p| p.to_path_buf()),
                 ..Default::default()
             };
             return create_from_pairs(&[], &[], out_path, &create_opts, progress);
@@ -369,6 +389,7 @@ pub fn convert_archive(
             password: password.map(|s| s.to_string()),
             comment,
             verify_after: true,
+            rar_tool: rar_tool.map(|p| p.to_path_buf()),
             ..Default::default()
         };
         create_archive(&sources, out_path, &create_opts, progress)

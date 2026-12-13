@@ -5,7 +5,8 @@
 //! Supported formats: ZIP (create/extract/test, AES-256 passwords,
 //! comments, split volumes, low-space truncation extraction, rescue and
 //! repair), 7z (create/extract/test, LZMA2, AES-256 passwords), RAR
-//! (extract/test/list only — creation is proprietary), TAR and
+//! (extract/test/list via UnRAR; creation via the user's own RARLAB
+//! Rar tool — see `rar_create`), TAR and
 //! TAR.GZ/BZ2/XZ (extract/test/list), single-file GZ/BZ2/XZ.
 //!
 //! Safety properties:
@@ -32,6 +33,7 @@ pub mod error;
 pub mod gamepack;
 pub mod misc;
 pub mod ops;
+pub mod rar_create;
 pub mod rar_ops;
 pub mod sevenz_ops;
 pub mod tar_ops;
@@ -55,6 +57,7 @@ pub use ops::{
     convert_archive, create_archive, delete_entries, extract, extract_entry_to_temp, get_comment,
     list_archive, read_entry_bytes, repair_zip, set_comment, test_archive,
 };
+pub use rar_create::{find_rar_tool, rar_tool_info, RarToolInfo};
 pub use types::{
     ArchiveFormat, ArchiveInfo, BenchmarkReport, ChecksumAlgo, ConflictCb, ConflictDecision,
     ConflictPolicy, Control, CreateFormat, CreateOptions, CreateReport, EntryInfo,

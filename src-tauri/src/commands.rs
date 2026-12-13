@@ -270,6 +270,56 @@ pub fn extract(
     Ok(job_id)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RarToolDto {
+    pub found: bool,
+    pub path: String,
+    pub version: Option<String>,
+    /// The path saved in Settings ("" = auto-detect).
+    pub custom_path: String,
+}
+
+/// Report whether RARLAB's Rar tool is available for RAR creation.
+#[tauri::command]
+pub fn rar_tool_status(state: State<AppState>) -> RarToolDto {
+    let custom = {
+        let p = state.persist.lock().unwrap();
+        p.settings.rar_tool_path.clone()
+    };
+    let custom_opt = if custom.trim().is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(custom.trim()))
+    };
+    match engine::rar_tool_info(custom_opt.as_deref()) {
+        Some(info) => RarToolDto {
+            found: true,
+            path: info.path.display().to_string(),
+            version: info.version,
+            custom_path: custom,
+        },
+        None => RarToolDto {
+            found: false,
+            path: String::new(),
+            version: None,
+            custom_path: custom,
+        },
+    }
+}
+
+/// Save the user's Rar tool path ("" = auto-detect) and return the
+/// refreshed status.
+#[tauri::command]
+pub fn set_rar_tool_path(state: State<AppState>, path: String) -> RarToolDto {
+    {
+        let mut p = state.persist.lock().unwrap();
+        p.settings.rar_tool_path = path.trim().to_string();
+    }
+    state.save();
+    rar_tool_status(state)
+}
+
 #[tauri::command]
 pub fn create_archive(
     app: AppHandle,
@@ -283,17 +333,29 @@ pub fn create_archive(
     comment: Option<String>,
     verify: bool,
     manifest: bool,
+    solid: Option<bool>,
+    recovery_record: Option<bool>,
+    encrypt_headers: Option<bool>,
 ) -> Result<String, String> {
     let (job_id, ctl) = state.jobs.new_job();
     let threads = threads_for(&state);
+    let rar_tool = {
+        let p = state.persist.lock().unwrap();
+        let c = p.settings.rar_tool_path.trim().to_string();
+        if c.is_empty() {
+            None
+        } else {
+            Some(PathBuf::from(c))
+        }
+    };
     let app2 = app.clone();
     let jid = job_id.clone();
     std::thread::spawn(move || {
         let opts = engine::CreateOptions {
-            format: if format == "7z" {
-                engine::CreateFormat::SevenZ
-            } else {
-                engine::CreateFormat::Zip
+            format: match format.as_str() {
+                "7z" => engine::CreateFormat::SevenZ,
+                "rar" => engine::CreateFormat::Rar,
+                _ => engine::CreateFormat::Zip,
             },
             level,
             password,
@@ -301,6 +363,10 @@ pub fn create_archive(
             comment,
             verify_after: verify,
             manifest_sidecar: manifest,
+            rar_tool,
+            solid: solid.unwrap_or(false),
+            recovery_record: recovery_record.unwrap_or(false),
+            encrypt_headers: encrypt_headers.unwrap_or(true),
             threads,
             paused: ctl.paused.clone(),
             cancelled: ctl.cancelled.clone(),
@@ -429,10 +495,10 @@ pub fn convert_archive(
     let app2 = app.clone();
     let jid = job_id.clone();
     std::thread::spawn(move || {
-        let fmt = if out_format == "7z" {
-            engine::CreateFormat::SevenZ
-        } else {
-            engine::CreateFormat::Zip
+        let fmt = match out_format.as_str() {
+            "7z" => engine::CreateFormat::SevenZ,
+            "rar" => engine::CreateFormat::Rar,
+            _ => engine::CreateFormat::Zip,
         };
         let ctl2 = ctl.clone();
         let mut progress_cb = |p: engine::Progress| {
@@ -443,11 +509,23 @@ pub fn convert_archive(
                 engine::Control::Continue
             }
         };
+        let rar_tool = {
+            let p = app2
+                .try_state::<AppState>()
+                .map(|st| st.persist.lock().unwrap().settings.rar_tool_path.clone())
+                .unwrap_or_default();
+            if p.trim().is_empty() {
+                None
+            } else {
+                Some(PathBuf::from(p.trim()))
+            }
+        };
         let result = engine::convert_archive(
             Path::new(&path),
             fmt,
             Path::new(&out_path),
             password.as_deref(),
+            rar_tool.as_deref(),
             &mut progress_cb,
         );
         jobs::clear_taskbar(&app2);
@@ -660,6 +738,10 @@ pub fn game_pack_create(
             comment: Some("Game Pack by CJVFX".into()),
             verify_after: true,
             manifest_sidecar: false,
+            rar_tool: None,
+            solid: false,
+            recovery_record: false,
+            encrypt_headers: true,
             threads: 0,
             paused: ctl.paused.clone(),
             cancelled: ctl.cancelled.clone(),
@@ -986,6 +1068,10 @@ pub fn create_sfx(
         comment: Some("Self-extracting archive by ZipRAR by CJVFX".into()),
         verify_after: true,
         manifest_sidecar: false,
+        rar_tool: None,
+        solid: false,
+        recovery_record: false,
+        encrypt_headers: true,
         threads: 0,
         paused: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         cancelled: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),

@@ -28,6 +28,12 @@ pub enum EngineError {
     #[error("entry not found in archive: {0}")]
     EntryNotFound(String),
 
+    /// RAR creation was requested but RARLAB's Rar tool is not
+    /// available. ZipRAR never bundles Rar; the user installs it
+    /// from rarlab.com (WinRAR includes Rar.exe).
+    #[error("RAR creation needs RARLAB's Rar tool: {0}. Install WinRAR/Rar from rarlab.com, or set the Rar path in Settings. ZipRAR never bundles Rar.")]
+    RarToolNotFound(String),
+
     #[error("invalid input: {0}")]
     InvalidInput(String),
 

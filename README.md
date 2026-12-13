@@ -1,19 +1,35 @@
+<p align="center"><img src="docs/images/ziprar-icon.png" width="110" alt="ZipRAR logo: violet archive books with a zipper"></p>
+
 # ZipRAR by CJVFX
 
-A modern, lightweight archiver for **Windows 10+** and **Linux** — Carl Justine Dagohoy's own take on the classic archiver: familiar WinRAR-style layout, a Windows 11 Fluent design, and features the classics don't have.
+A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** — Carl Justine Dagohoy's own take on the classic archiver: familiar WinRAR-style layout, a Windows 11 Fluent design, and features the classics don't have.
 
 ## Download
 
-From the [Releases](https://github.com/ceejvfx/ziprar/releases) page:
+Get v0.2.0 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.0) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
 
-- **Windows installer (.exe)** — recommended. Needs Windows 10 (1803) or higher; the WebView2 bootstrapper is included. Windows 7/8 are not supported.
-- **Windows portable (.zip)** — no install; settings stay beside the exe.
-- **Linux AppImage** — `chmod +x` and run.
-- **Linux .deb** — Debian/Ubuntu package.
+| Platform | Download | Notes |
+|---|---|---|
+| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.0_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
+| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
+| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.0_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.AppImage) | `chmod +x` and run. |
+| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.0_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.deb) | Installs with your package manager. |
+
+## What's new in v0.2.0
+
+- **RAR creation** — create RAR archives from ZipRAR. RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it: install Rar (or WinRAR) from RARLAB and ZipRAR detects `rar.exe` automatically. Without Rar installed, ZIP and 7z creation work as always.
+- **Windows 7/8/8.1 support** — new Legacy builds (64-bit and 32-bit installers and portables) for Windows 7 SP1, 8 and 8.1, alongside the standard Windows 10/11 build.
+- **New logo** — stacked violet archive books with a zipper, across the app, installers, website and portfolio.
 
 ## Highlights
 
-- Open, extract, create, test, repair and convert **ZIP, RAR, 7z, TAR, GZ, BZ2, XZ** (RAR is extract/test only — creating RAR is proprietary)
+- Open, extract, create, test, repair and convert **ZIP, RAR, 7z, TAR, GZ, BZ2, XZ**
+- **Create RAR archives** using your own RARLAB Rar — ZipRAR detects `rar.exe` and never bundles Rar itself
+- **Windows 7 to 11**: standard build for Windows 10/11, Legacy build (64-bit + 32-bit) for Windows 7 SP1, 8 and 8.1
 - **Low-space extraction** (the Hatch signature): the ZIP shrinks as it extracts, so a nearly full drive can still open big archives — each file is CRC-verified before the archive is truncated, and any failure stops safely
 - Familiar layout: menu bar, Add / Extract To / Test / View / Delete toolbar, file table, right-click "Extract Here" — WinRAR users feel at home immediately
 - Modern dialogs everywhere, light/dark themes that follow your system
@@ -23,9 +39,16 @@ From the [Releases](https://github.com/ceejvfx/ziprar/releases) page:
 - One-click updates from GitHub Releases (stable + optional beta channel)
 - Works fully offline; the network is only used for update checks and Send to phone on your LAN
 
+## System requirements
+
+- **Standard build:** Windows 10 (1803) or higher, or Windows 11, 64-bit. The WebView2 bootstrapper is included in the installer.
+- **Legacy build:** Windows 7 SP1, 8 or 8.1 — 64-bit (`Legacy-x64`) for most PCs, 32-bit (`Legacy-x86`) for 32-bit PCs.
+- **Linux:** modern 64-bit distro (AppImage) or Debian/Ubuntu (.deb).
+- **RAR creation (optional):** RARLAB's Rar installed on your PC (`rar.exe`). ZipRAR never bundles it; everything else works without it.
+
 ## Platform differences
 
-| Feature | Windows 10+ | Linux |
+| Feature | Windows (7–11) | Linux |
 |---|---|---|
 | Explorer context menu | Registry menu (Win11: under "Show more options"; Win10: main menu) | Nautilus scripts + Dolphin service menus |
 | File associations | Opt-in in Settings | Shipped in the .desktop entry |
@@ -33,16 +56,19 @@ From the [Releases](https://github.com/ceejvfx/ziprar/releases) page:
 | Antivirus scan hook | Windows Defender (MpCmdRun) | ClamAV if installed |
 | Backup scheduler | Windows Task Scheduler | systemd user timers |
 | Mount as folder | Temp-folder view opened in Explorer (true WinFsp mount is staged) | Temp-folder view opened in file manager |
+| RAR creation | Yes — uses your RARLAB Rar (`rar.exe`), never bundled | Needs RARLAB's Rar installed |
 
 ## Command line
 
 ```
 archiver extract <archive> [dest] [--password pw] [--low-space]
-archiver create <out.zip|out.7z> <files...> [--level 0-9] [--password pw]
+archiver create <out.zip|out.7z|out.rar> <files...> [--level 0-9] [--password pw]
 archiver test <archive>
 archiver list <archive>
 archiver --version
 ```
+
+Creating `.rar` needs RARLAB's Rar on your PC (see System requirements).
 
 ## Build from source
 

@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 /// Archive formats the engine can detect and read.
 ///
-/// RAR is extract/test/list only (creation is proprietary). Single-file
+/// RAR reading uses UnRAR; RAR creation uses the user's own RARLAB
+/// Rar tool (see `rar_create`). Single-file
 /// formats (`Gz`, `Bz2`, `Xz`) present as a one-entry archive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ArchiveFormat {
@@ -276,11 +277,14 @@ pub struct ExtractReport {
     pub source_deleted: bool,
 }
 
-/// Formats the engine can create. RAR creation is impossible (proprietary).
+/// Formats the engine can create. RAR creation runs the user's own
+/// RARLAB Rar tool (see `rar_create`); ZipRAR ships no RAR
+/// compressor because RAR creation is RARLAB-proprietary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CreateFormat {
     Zip,
     SevenZ,
+    Rar,
 }
 
 /// Options for [`crate::create_archive`].
@@ -302,6 +306,16 @@ pub struct CreateOptions {
     pub verify_after: bool,
     /// Write `<out>.sha256.json` listing the SHA-256 of every source file.
     pub manifest_sidecar: bool,
+    /// RAR only: path to the user's Rar tool (`rar.exe` / `rar`).
+    /// `None` auto-detects (WinRAR install folders, then `PATH`).
+    pub rar_tool: Option<PathBuf>,
+    /// RAR only: solid archive (`-s`).
+    pub solid: bool,
+    /// RAR only: add a 3% recovery record (`-rr3p`).
+    pub recovery_record: bool,
+    /// RAR only: with a password, also encrypt file headers/names
+    /// (`-hp` instead of `-p`). Default `true`.
+    pub encrypt_headers: bool,
     pub threads: usize,
     pub paused: Arc<AtomicBool>,
     pub cancelled: Arc<AtomicBool>,
@@ -317,6 +331,10 @@ impl Default for CreateOptions {
             comment: None,
             verify_after: false,
             manifest_sidecar: false,
+            rar_tool: None,
+            solid: false,
+            recovery_record: false,
+            encrypt_headers: true,
             threads: 0,
             paused: Arc::new(AtomicBool::new(false)),
             cancelled: Arc::new(AtomicBool::new(false)),
