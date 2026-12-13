@@ -164,9 +164,11 @@ jobs:
         include:
           - arch: x64
             target: x86_64-win7-windows-msvc
+            pctarget: x86_64-pc-windows-msvc
             cab_sha256: 7622281cf83de1a35e3a471f432f7a897d65f0a7d3975df08512b7b253dd45c7
           - arch: x86
             target: i686-win7-windows-msvc
+            pctarget: i686-pc-windows-msvc
             cab_sha256: c507e0df03fe941f6669b74faf713545708653d568d1dce1e683cbe707382253
     # windows-2022 ships the VS2022 v143 toolset (MSVC 14.44), the last
     # MSVC whose CRT/STL still targets Windows 7. The win7 Rust targets
@@ -234,7 +236,14 @@ jobs:
           $conf.bundle.windows.webviewInstallMode = [pscustomobject]@{ type = 'fixedRuntime'; path = 'webview2-fixed' }
           $conf.bundle.windows.nsis.installerHooks = 'installer-hooks-legacy.nsh'
           $conf | ConvertTo-Json -Depth 100 | Set-Content $confPath -Encoding utf8
-          tauri build --target ${{ matrix.target }} --bundles nsis
+          # The Tauri CLI refuses Tier 3 win7 triples ("Target ... does not
+          # exist"), so compile the binary with cargo (build-std) and let
+          # the bundler package it under the matching pc-windows triple.
+          cargo build --release --target ${{ matrix.target }} -p archiver
+          $bundleDir = "target/${{ matrix.pctarget }}/release"
+          New-Item -ItemType Directory -Force $bundleDir | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/archiver.exe" "$bundleDir/ZipRAR.exe"
+          tauri bundle --target ${{ matrix.pctarget }} --bundles nsis
 
       - name: Check legacy binary imports (Windows 7 baseline)
         shell: pwsh
@@ -246,7 +255,7 @@ jobs:
           # binary from even loading on Windows 7. Delay-load imports are
           # acceptable (they fail only if actually called).
           $bad = @('GetSystemTimePreciseAsFileTime','ProcessPrng','WaitOnAddress','WakeByAddressSingle','WakeByAddressAll','SetProcessDpiAwarenessContext','GetDpiForWindow','AdjustWindowRectExForDpi')
-          foreach ($bin in @("target/${{ matrix.target }}/release/ZipRAR.exe", "src-tauri/stub/sfx-stub.exe")) {
+          foreach ($bin in @("target/${{ matrix.target }}/release/archiver.exe", "src-tauri/stub/sfx-stub.exe")) {
             $imports = (& $dumpbin /nologo /imports $bin) -join "`n"
             $direct = ($imports -split "Delay import") | Select-Object -First 1
             foreach ($fn in $bad) {
@@ -260,11 +269,11 @@ jobs:
         run: |
           $ver = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
           $arch = "${{ matrix.arch }}"
-          $setup = Get-ChildItem "target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          $setup = Get-ChildItem "target/${{ matrix.pctarget }}/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           $setupName = "ZipRAR.by.CJVFX_${ver}_Legacy-$arch-setup.exe"
           Copy-Item $setup.FullName $setupName
           New-Item -ItemType Directory -Force portable/ZipRAR | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/ZipRAR.exe" portable/ZipRAR/ZipRAR.exe
+          Copy-Item "target/${{ matrix.target }}/release/archiver.exe" portable/ZipRAR/ZipRAR.exe
           Copy-Item -Recurse src-tauri/stub portable/ZipRAR/stub
           Copy-Item -Recurse src-tauri/webview2-fixed portable/ZipRAR/webview2-fixed
           New-Item portable/ZipRAR/portable.txt -ItemType File | Out-Null
