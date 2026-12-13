@@ -1,4 +1,4 @@
-name: Build Archiver by CJVFX
+name: Build ZipRAR by CJVFX
 
 on:
   push:
@@ -73,11 +73,11 @@ jobs:
         if: matrix.label == 'windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force portable/ArchiverCJVFX
-          Copy-Item target/release/archiver.exe portable/ArchiverCJVFX/Archiver.exe
-          Copy-Item -Recurse src-tauri/stub portable/ArchiverCJVFX/stub
-          New-Item portable/ArchiverCJVFX/portable.txt -ItemType File
-          Compress-Archive -Path portable/ArchiverCJVFX/* -DestinationPath ArchiverCJVFX-portable.zip
+          New-Item -ItemType Directory -Force portable/ZipRAR
+          Copy-Item target/release/ZipRAR.exe portable/ZipRAR/ZipRAR.exe
+          Copy-Item -Recurse src-tauri/stub portable/ZipRAR/stub
+          New-Item portable/ZipRAR/portable.txt -ItemType File
+          Compress-Archive -Path portable/ZipRAR/* -DestinationPath ZipRAR-portable.zip
 
       - name: Windows smoke test (silent install, CLI, uninstall)
         if: matrix.label == 'windows'
@@ -125,7 +125,7 @@ jobs:
           name: ziprar-${{ matrix.label }}
           path: |
             target/release/bundle/nsis/*-setup.exe
-            ArchiverCJVFX-portable.zip
+            ZipRAR-portable.zip
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb
           if-no-files-found: ignore
@@ -145,7 +145,7 @@ jobs:
         with:
           files: |
             dist/**/*-setup.exe
-            dist/**/ArchiverCJVFX-portable.zip
+            dist/**/ZipRAR-portable.zip
             dist/**/*.AppImage
             dist/**/*.deb
           generate_release_notes: true
