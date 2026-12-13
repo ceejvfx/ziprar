@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZipRAR by CJVFX — Free RAR, ZIP &amp; 7z Extractor and Archiver for Windows &amp; Linux</title>
+<meta name="description" content="ZipRAR is a free, modern archiver for Windows 10+ and Linux. Extract RAR, ZIP, 7z and TAR files — even when your disk is almost full. No nags, open source.">
+<meta name="keywords" content="free rar extractor, winrar alternative, extract zip, open 7z file, rar opener, zip archiver, 7z extractor, low disk space extraction, free archiver windows, linux archiver">
+<link rel="canonical" href="https://ceejvfx.github.io/ziprar/">
+<meta name="robots" content="index, follow">
+<!-- ============================================================
+     SEARCH ENGINE VERIFICATION — Carl: replace the three REPLACE
+     values below with your real codes. Steps are in
+     distribution/SEARCH-ENGINES.md (Google, Bing, Yandex).
+     ============================================================ -->
+<meta name="google-site-verification" content="REPLACE_WITH_GOOGLE_VERIFICATION_CODE">
+<meta name="msvalidate.01" content="REPLACE_WITH_BING_VERIFICATION_CODE">
+<meta name="yandex-verification" content="REPLACE_WITH_YANDEX_VERIFICATION_CODE">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZipRAR by CJVFX">
+<meta property="og:title" content="ZipRAR by CJVFX — Free RAR, ZIP &amp; 7z Extractor and Archiver">
+<meta property="og:description" content="A modern, free archiver for Windows 10+ and Linux. Extract RAR, ZIP, 7z and TAR — even on a nearly full disk. No nags, open source (MIT).">
+<meta property="og:url" content="https://ceejvfx.github.io/ziprar/">
+<meta property="og:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-light-dark.webp">
+<meta property="og:image:alt" content="ZipRAR archiver main window in light and dark mode showing a game backup archive">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ZipRAR by CJVFX — Free RAR, ZIP &amp; 7z Extractor and Archiver">
+<meta name="twitter:description" content="Free, modern archiver for Windows 10+ and Linux. Low-space extraction shrinks the ZIP as it extracts. No nags, open source.">
+<meta name="twitter:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-light-dark.webp">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ZipRAR by CJVFX",
+  "alternateName": "ZipRAR",
+  "description": "A modern, lightweight archiver for Windows 10+ and Linux. Open, extract, create, test, repair and convert ZIP, RAR, 7z, TAR, GZ, BZ2 and XZ archives. Low-space extraction shrinks the ZIP as it extracts so a nearly full drive can still open big archives. Free and open source (MIT).",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11, Linux",
+  "softwareVersion": "0.1.0",
+  "url": "https://ceejvfx.github.io/ziprar/",
+  "downloadUrl": "https://github.com/ceejvfx/ziprar/releases/latest",
+  "license": "https://github.com/ceejvfx/ziprar/blob/main/LICENSE",
+  "image": "https://ceejvfx.github.io/ziprar/images/ziprar-light-dark.webp",
+  "screenshot": "https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp",
+  "author": {"@type": "Person", "name": "Carl Justine Dagohoy", "alternateName": "CJVFX", "url": "https://github.com/ceejvfx"},
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "featureList": ["Extract RAR, ZIP, 7z, TAR, GZ, BZ2, XZ", "Low-space extraction with CRC verification", "Familiar WinRAR-style layout", "Light and dark themes", "Game backup packs with SHA-256 verification", "Duplicate file scan", "Send to phone over WiFi with QR code", "One-click updates", "Works fully offline"]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Is ZipRAR free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ZipRAR is completely free and open source under the MIT license. There are no trial reminders, no ads, and no paid tier."}},
+    {"@type": "Question", "name": "Does ZipRAR open RAR files?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ZipRAR extracts and tests RAR archives, including password-protected ones. Creating RAR archives is not possible because the RAR format is proprietary to RARLAB — for creating archives, ZipRAR makes ZIP and 7z files instead."}},
+    {"@type": "Question", "name": "Does ZipRAR work on Windows 7?", "acceptedAnswer": {"@type": "Answer", "text": "No. ZipRAR requires Windows 10 (version 1803) or higher because it uses the Microsoft WebView2 runtime for its modern interface. Windows 7 and 8 are not supported. On older Windows, 7-Zip is a good free option."}},
+    {"@type": "Question", "name": "Is ZipRAR safe to download?", "acceptedAnswer": {"@type": "Answer", "text": "ZipRAR is open source (MIT) on GitHub, so anyone can inspect the code. Downloads come from the official GitHub Releases page, and the app works fully offline — the network is only used for optional update checks and the Send to phone feature on your own WiFi."}}
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="./">Zip<span>RAR</span> by CJVFX</a>
+    <nav class="main" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#compare">Compare</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+      <a href="guides/extract-rar-free.html">Guides</a>
+      <a href="https://github.com/ceejvfx/ziprar">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" id="download">
+    <p class="badge">Free &amp; open source (MIT) · Windows 10+ &amp; Linux · v0.1.0</p>
+    <h1>ZipRAR — the modern archiver that extracts even when your disk is almost full</h1>
+    <p class="pitch">Open, extract, create, test and convert ZIP, RAR, 7z and TAR files in a familiar WinRAR-style window with a clean Windows 11 design. No trial nags. No ads. Just a fast, free archiver.</p>
+    <div class="dl">
+      <a class="btn" id="btn-windows" data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/latest">Download for Windows<small>Installer (.exe) · Windows 10+</small></a>
+      <a class="btn" id="btn-linux" data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/latest">Download for Linux<small>AppImage · .deb also available</small></a>
+      <a class="btn" href="https://github.com/ceejvfx/ziprar/releases/latest">All downloads<small>Portable ZIP, .deb, release notes</small></a>
+    </div>
+    <p class="dl-note">All downloads are on the official <a href="https://github.com/ceejvfx/ziprar/releases/latest">GitHub Releases page</a>. ZipRAR works fully offline; the internet is only used for optional one-click updates.</p>
+  </section>
+
+  <section id="features">
+    <h2>Why people switch to ZipRAR</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Low-space extraction</h3>
+        <p>ZipRAR's signature feature: the ZIP file shrinks as it extracts, freeing space as it goes. Every file is CRC-verified before the archive is trimmed, and any failure stops safely — so a nearly full drive can still open a big archive. <a href="guides/low-disk-space.html">How it works</a>.</p>
+      </div>
+      <div class="card">
+        <h3>Familiar WinRAR layout</h3>
+        <p>Menu bar, Add / Extract To / Test / View / Delete toolbar, file table, and right-click “Extract Here”. If you know WinRAR, you already know ZipRAR — no relearning.</p>
+      </div>
+      <div class="card">
+        <h3>Modern, clean dialogs</h3>
+        <p>Windows 11 Fluent design with light and dark themes that follow your system. Every dialog is a modern card — no 2007-style windows.</p>
+      </div>
+      <div class="card">
+        <h3>Game backup packs</h3>
+        <p>Back up a game's data and saves into one verified pack with a SHA-256 manifest, then restore it later with confidence that nothing was corrupted.</p>
+      </div>
+      <div class="card">
+        <h3>Duplicate scan</h3>
+        <p>Find wasted space safely: a file only counts as a duplicate when the name <em>and</em> the full content match. Similar files are shown for review, never auto-deleted.</p>
+      </div>
+      <div class="card">
+        <h3>Send to phone</h3>
+        <p>Send an extracted file or a whole archive to your phone over your own WiFi with a QR code — no cables, no cloud uploads.</p>
+      </div>
+      <div class="card">
+        <h3>One-click updates</h3>
+        <p>ZipRAR checks GitHub Releases and updates itself in one click (stable channel, optional beta). No reinstalling by hand.</p>
+      </div>
+      <div class="card">
+        <h3>All the everyday tools</h3>
+        <p>Test, repair and convert archives, checksums, benchmark, self-extracting archives, watch-folder auto-extract, backup scheduler, antivirus scan hook, and a command line.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <h2>See it in action</h2>
+    <figure class="shot">
+      <img src="images/ziprar-main-window.webp" alt="ZipRAR main window showing a game backup ZIP with Add, Extract To, Test, View and Delete toolbar and an Extract Here context menu" width="1600" height="1200" loading="lazy">
+      <figcaption>The familiar layout: toolbar, file table, and right-click “Extract Here” — with low-space mode ready.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="images/ziprar-light-dark.webp" alt="ZipRAR archiver window in light mode and dark mode side by side, showing the same game backup archive" width="1600" height="1200" loading="lazy">
+      <figcaption>Light and dark themes follow your system automatically.</figcaption>
+    </figure>
+  </section>
+
+  <section id="compare">
+    <h2>ZipRAR vs WinRAR vs 7-Zip — an honest comparison</h2>
+    <p>Each tool has real strengths. Here is the fair picture, including where the classics still win:</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Feature</th><th scope="col">ZipRAR</th><th scope="col">WinRAR</th><th scope="col">7-Zip</th></tr></thead>
+      <tbody>
+        <tr><td>Price</td><td class="yes">Free, open source (MIT)</td><td>Paid (trial with reminders)</td><td class="yes">Free, open source</td></tr>
+        <tr><td>Extract RAR / ZIP / 7z / TAR</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+        <tr><td>Create RAR archives</td><td class="no">No (RAR is proprietary)</td><td class="yes">Yes — only WinRAR can</td><td class="no">No</td></tr>
+        <tr><td>Create ZIP / 7z</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes (excellent 7z compression)</td></tr>
+        <tr><td>Low-space extraction (archive shrinks while extracting)</td><td class="yes">Yes — unique</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Trial nags / ads</td><td class="yes">None</td><td>Purchase reminders</td><td class="yes">None</td></tr>
+        <tr><td>Modern Windows 11 design, dark mode</td><td class="yes">Yes</td><td>Classic design</td><td>Classic design</td></tr>
+        <tr><td>One-click self-update</td><td class="yes">Yes</td><td>Manual download</td><td>Manual download</td></tr>
+        <tr><td>Windows versions</td><td>Windows 10+ only</td><td class="yes">Older Windows too</td><td class="yes">Older Windows too</td></tr>
+        <tr><td>Linux version</td><td class="yes">AppImage + .deb</td><td>Command-line only</td><td class="yes">Yes</td></tr>
+        <tr><td>Game packs, duplicate scan, send-to-phone</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Bottom line:</strong> if you must <em>create</em> RAR files, only WinRAR does that. If you want the strongest 7z compression on any Windows version, 7-Zip is excellent. If you mostly <em>open</em> archives and want a modern, nag-free app — especially on a nearly full disk — ZipRAR is built for you. Read the full <a href="guides/winrar-alternative.html">free WinRAR alternative comparison</a>.</p>
+  </section>
+
+  <section id="all-downloads">
+    <h2>Download ZipRAR v0.1.0</h2>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Platform</th><th scope="col">File</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Windows 10 / 11</td><td><a data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/latest">Windows installer (.exe)</a></td><td>Recommended. Includes the WebView2 bootstrapper.</td></tr>
+        <tr><td>Windows 10 / 11</td><td><a data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/latest">Windows portable (.zip)</a></td><td>No install; settings stay beside the exe.</td></tr>
+        <tr><td>Linux (any distro)</td><td><a data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/latest">Linux AppImage</a></td><td>Make it executable (<code>chmod +x</code>) and run.</td></tr>
+        <tr><td>Debian / Ubuntu</td><td><a data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/latest">Linux package (.deb)</a></td><td>Installs with your package manager.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>System requirements: Windows 10 version 1803 or higher (Windows 7/8 are not supported), or a modern 64-bit Linux. <a href="https://github.com/ceejvfx/ziprar/releases">See all releases and release notes</a>.</p>
+  </section>
+
+  <section id="guides">
+    <h2>Helpful guides</h2>
+    <div class="grid">
+      <div class="card"><h3><a href="guides/extract-rar-free.html">How to extract RAR files for free</a></h3><p>Step-by-step for Windows 10/11 and Linux, including password-protected and multi-part RAR files.</p></div>
+      <div class="card"><h3><a href="guides/winrar-alternative.html">Best free WinRAR alternative in 2026</a></h3><p>ZipRAR vs 7-Zip vs PeaZip compared honestly — features, pros, and cons.</p></div>
+      <div class="card"><h3><a href="guides/low-disk-space.html">Extract a ZIP when your disk is almost full</a></h3><p>Why normal extraction fails on a full disk, and how low-space mode solves it safely.</p></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>Frequently asked questions</h2>
+    <details><summary>Is ZipRAR free?</summary><p>Yes — completely free and open source under the MIT license. No trial reminders, no ads, no paid tier, ever.</p></details>
+    <details><summary>Does ZipRAR open RAR files?</summary><p>Yes. ZipRAR extracts and tests RAR archives, including password-protected and multi-part ones. Creating RAR archives is not possible because the RAR format is proprietary to RARLAB (WinRAR's maker) — ZipRAR creates ZIP and 7z archives instead, which every archiver can open.</p></details>
+    <details><summary>Does ZipRAR work on Windows 7?</summary><p>No. ZipRAR needs Windows 10 (1803) or higher because its modern interface uses Microsoft's WebView2 runtime. If you are on Windows 7 or 8, <a href="guides/winrar-alternative.html">7-Zip</a> is a solid free choice.</p></details>
+    <details><summary>Is ZipRAR safe? Is it open source?</summary><p>Yes. The full source code is on <a href="https://github.com/ceejvfx/ziprar">GitHub</a> under the MIT license, and downloads come only from the official GitHub Releases page. ZipRAR works fully offline; the network is used only for optional update checks and sending files to your phone over your own WiFi.</p></details>
+    <details><summary>What formats does ZipRAR support?</summary><p>ZIP, RAR (extract/test), 7z, TAR, GZ, BZ2 and XZ — open, extract, create (ZIP/7z/TAR family), test, repair and convert.</p></details>
+    <details><summary>What is low-space extraction?</summary><p>Normally, extracting a 2 GB ZIP needs 2 GB free for the extracted files <em>plus</em> the space the ZIP itself takes. In low-space mode, ZipRAR removes each file from the ZIP right after extracting and CRC-verifying it, so the archive shrinks as it works and the total space needed stays close to the larger of the two. <a href="guides/low-disk-space.html">Read the full explanation</a>.</p></details>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>ZipRAR by CJVFX — made by Carl Justine Dagohoy. Free &amp; open source (MIT).</div>
+    <div>
+      <a href="https://github.com/ceejvfx/ziprar">GitHub</a> ·
+      <a href="https://github.com/ceejvfx/ziprar/releases/latest">Downloads</a> ·
+      <a href="guides/extract-rar-free.html">Extract RAR guide</a> ·
+      <a href="guides/winrar-alternative.html">WinRAR alternatives</a> ·
+      <a href="guides/low-disk-space.html">Low disk space guide</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Highlight the download button for the visitor's OS (buttons are plain
+// links and work fine without JavaScript).
+(function(){
+  var ua = navigator.userAgent || "";
+  var isLinux = /Linux/i.test(ua) && !/Android/i.test(ua);
+  var isWin = /Windows/i.test(ua);
+  var win = document.getElementById("btn-windows");
+  var lin = document.getElementById("btn-linux");
+  if (isWin && win) win.classList.add("primary");
+  else if (isLinux && lin) lin.classList.add("primary");
+  else if (win) win.classList.add("primary");
+  // Upgrade release-page links to direct asset links when the GitHub API answers.
+  fetch("https://api.github.com/repos/ceejvfx/ziprar/releases/latest")
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(rel){
+      if (!rel || !rel.assets) return;
+      var pick = function(re){ var a = rel.assets.filter(function(x){ return re.test(x.name); })[0]; return a ? a.browser_download_url : null; };
+      var map = {
+        "setup-exe": pick(/setup\.exe$/i) || pick(/\.exe$/i),
+        "portable-zip": pick(/portable.*\.zip$/i),
+        "appimage": pick(/\.AppImage$/i),
+        "deb": pick(/\.deb$/i)
+      };
+      document.querySelectorAll("[data-asset]").forEach(function(el){
+        var u = map[el.getAttribute("data-asset")];
+        if (u) el.href = u;
+      });
+    }).catch(function(){});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# ZipRAR by CJVFX — all search engines welcome
+User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: YandexBot
+Allow: /
+
+User-agent: Bravebot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+Sitemap: https://ceejvfx.github.io/ziprar/sitemap.xml

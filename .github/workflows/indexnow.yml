@@ -1,0 +1,39 @@
+name: IndexNow ping
+
+# Tells Bing/Yandex (IndexNow participants) that the ZipRAR site changed,
+# whenever the GitHub Pages site in docs/ is updated on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for GitHub Pages to deploy
+        run: sleep 60
+
+      - name: Ping IndexNow with sitemap URLs
+        run: |
+          KEY="00e015dac2f34d47a412a624794606df"
+          HOST="ceejvfx.github.io"
+          curl -sS -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d @- <<JSON
+          {
+            "host": "$HOST",
+            "key": "$KEY",
+            "keyLocation": "https://$HOST/ziprar/$KEY.txt",
+            "urlList": [
+              "https://ceejvfx.github.io/ziprar/",
+              "https://ceejvfx.github.io/ziprar/guides/extract-rar-free.html",
+              "https://ceejvfx.github.io/ziprar/guides/winrar-alternative.html",
+              "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html"
+            ]
+          }
+          JSON
+          echo
+          echo "IndexNow ping sent."

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZipRAR by CJVFX</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== SVG icon sprite (drawn, stroke style, currentColor) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 4h16v3H4zM5 7v13h14V7M10 11h4M10 15h4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 4l-3 16"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-extract" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-test" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v6M9.5 14.5L12 12l2.5 2.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4 7.2 18.9l.9-5.4L4.2 9.7l5.4-.8z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4zM8 11v3M6.5 12.5h3M16 11h.01M18 13.5h.01"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19zM12 10v4M12 17.5h.01"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 3L5 13h5l-1 8 8-10h-5z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5.2-3.8L17 5.4l1 3 3.4.4a4 4 0 0 1-5 4.6L8 21.8a2 2 0 0 1-2.8 0l-2-2a2 2 0 0 1 0-2.8l8.4-8.4a4 4 0 0 1 2.9-2.1z"/></symbol>
+    <symbol id="i-dupe" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 13v6H5V5h6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===== Title bar ===== -->
+<header id="titlebar">
+  <div class="tb-left">
+    <span class="app-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="5" fill="var(--accent)"/><path d="M11 10h10M11 15h10M11 20h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="23.5" cy="20" r="1.8" fill="#fff"/></svg>
+    </span>
+    <span class="tb-title">ZipRAR <span class="tb-by">by CJVFX</span></span>
+    <span class="tb-sep" id="tb-sep" hidden></span>
+    <span class="tb-archive" id="tb-archive" hidden></span>
+    <button class="update-pill" id="update-pill" hidden>
+      <svg class="ic"><use href="#i-spark"/></svg><span id="update-pill-text">Update available</span>
+    </button>
+  </div>
+  <div class="tb-right">
+    <span class="demo-badge" id="demo-badge" hidden>Demo mode</span>
+    <button class="icon-btn" id="theme-toggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+      <svg class="ic"><use href="#i-moon" id="theme-icon-use"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ===== Menu bar ===== -->
+<nav id="menubar" aria-label="Main menu">
+  <div class="menu" data-menu="file">
+    <button class="menu-btn">File</button>
+    <div class="menu-drop" role="menu">
+      <button data-act="open">Open archive… <kbd>Ctrl+O</kbd></button>
+      <button data-act="create">Create archive… <kbd>Ctrl+N</kbd></button>
+      <div class="menu-sep"></div>
+      <div class="menu-label">Recent archives</div>
+      <div id="menu-recents"></div>
+      <div class="menu-sep"></div>
+      <button data-act="export">Export file list…</button>
+      <button data-act="close-archive">Close archive</button>
+      <div class="menu-sep"></div>
+      <button data-act="exit">Exit</button>
+    </div>
+  </div>
+  <div class="menu" data-menu="commands">
+    <button class="menu-btn">Commands</button>
+    <div class="menu-drop" role="menu">
+      <button data-act="add">Add files… <kbd>Alt+A</kbd></button>
+      <button data-act="extract">Extract… <kbd>Alt+E</kbd></button>
+      <button data-act="extract-here">Extract here</button>
+      <button data-act="test">Test archive</button>
+      <button data-act="view">View file</button>
+      <button data-act="delete">Delete entries <kbd>Del</kbd></button>
+      <div class="menu-sep"></div>
+      <button data-act="convert">Convert format…</button>
+      <button data-act="repair">Repair archive…</button>
+      <button data-act="comment">Archive comment…</button>
+      <button data-act="info">Archive info</button>
+      <div class="menu-sep"></div>
+      <button data-act="search">Search in archives… <kbd>Ctrl+F</kbd></button>
+      <button data-act="checksum">Checksum tools…</button>
+      <button data-act="dupe">Dupe scan…</button>
+      <button data-act="benchmark">Benchmark</button>
+      <div class="menu-sep"></div>
+      <button data-act="gamepack">Game Pack…</button>
+      <button data-act="phone">Send to phone…</button>
+      <button data-act="scheduler">Backup scheduler…</button>
+      <button data-act="mount">Mount as folder…</button>
+      <button data-act="defender">Scan with Defender/ClamAV</button>
+    </div>
+  </div>
+  <div class="menu" data-menu="tools">
+    <button class="menu-btn">Tools</button>
+    <div class="menu-drop" role="menu">
+      <button data-act="gamepack">Game Pack…</button>
+      <button data-act="phone">Send to phone…</button>
+      <button data-act="scheduler">Backup scheduler…</button>
+      <button data-act="mount">Mount as folder…</button>
+      <button data-act="defender">Scan with Defender/ClamAV</button>
+      <div class="menu-sep"></div>
+      <button data-act="settings">Settings…</button>
+      <button data-act="report">Report a problem…</button>
+    </div>
+  </div>
+  <div class="menu" data-menu="help">
+    <button class="menu-btn">Help</button>
+    <div class="menu-drop" role="menu">
+      <button data-act="whatsnew">What's new</button>
+      <button data-act="check-update">Check for updates</button>
+      <button data-act="shortcuts">Keyboard shortcuts</button>
+      <div class="menu-sep"></div>
+      <button data-act="about">About ZipRAR</button>
+    </div>
+  </div>
+  <div class="menubar-right">
+    <div class="quick-search">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="filter-input" type="text" placeholder="Filter files in this folder" aria-label="Filter files">
+    </div>
+  </div>
+</nav>
+
+<!-- ===== Toolbar ===== -->
+<div id="toolbar" role="toolbar" aria-label="Archive commands">
+  <button class="tool-btn" data-act="add"><svg class="ic lg"><use href="#i-add"/></svg><span>Add</span></button>
+  <button class="tool-btn" data-act="extract"><svg class="ic lg"><use href="#i-extract"/></svg><span>Extract To</span></button>
+  <button class="tool-btn" data-act="test"><svg class="ic lg"><use href="#i-test"/></svg><span>Test</span></button>
+  <button class="tool-btn" data-act="view"><svg class="ic lg"><use href="#i-eye"/></svg><span>View</span></button>
+  <button class="tool-btn" data-act="delete"><svg class="ic lg"><use href="#i-trash"/></svg><span>Delete</span></button>
+  <button class="tool-btn" data-act="info"><svg class="ic lg"><use href="#i-info"/></svg><span>Info</span></button>
+  <div class="toolbar-sep"></div>
+  <button class="tool-btn" data-act="gamepack"><svg class="ic lg"><use href="#i-game"/></svg><span>Game Pack</span></button>
+  <button class="tool-btn" data-act="phone"><svg class="ic lg"><use href="#i-phone"/></svg><span>To Phone</span></button>
+  <div class="toolbar-spacer"></div>
+  <button class="icon-btn" id="sidebar-toggle" title="Toggle sidebar" aria-label="Toggle sidebar"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <div class="view-toggle" role="group" aria-label="View mode">
+    <button id="view-table-btn" class="vt-btn active" title="Table view"><svg class="ic"><use href="#i-list"/></svg></button>
+    <button id="view-grid-btn" class="vt-btn" title="Thumbnail grid view"><svg class="ic"><use href="#i-grid"/></svg></button>
+  </div>
+</div>
+
+<!-- ===== Path bar ===== -->
+<div id="pathbar">
+  <button class="icon-btn" id="nav-back" title="Back" aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+  <button class="icon-btn" id="nav-up" title="Up one folder (Backspace)" aria-label="Up"><svg class="ic"><use href="#i-up"/></svg></button>
+  <button class="icon-btn" id="nav-refresh" title="Refresh" aria-label="Refresh"><svg class="ic"><use href="#i-refresh"/></svg></button>
+  <nav id="breadcrumb" aria-label="Archive path"></nav>
+  <span class="path-full" id="path-full" title=""></span>
+  <button class="icon-btn" id="fav-toggle" title="Add to favorites" aria-label="Toggle favorite"><svg class="ic"><use href="#i-star"/></svg></button>
+</div>
+
+<!-- ===== Main ===== -->
+<main id="main">
+  <aside id="sidebar">
+    <section class="side-section">
+      <h3><svg class="ic sm"><use href="#i-clock"/></svg> Recent Archives</h3>
+      <ul class="side-list" id="recent-list"></ul>
+    </section>
+    <section class="side-section">
+      <h3><svg class="ic sm"><use href="#i-star"/></svg> Favorites</h3>
+      <ul class="side-list" id="favorite-list"></ul>
+    </section>
+    <section class="side-section">
+      <h3><svg class="ic sm"><use href="#i-zap"/></svg> Quick actions</h3>
+      <div class="quick-actions">
+        <button class="qa-btn" data-act="open"><svg class="ic"><use href="#i-open"/></svg>Open archive</button>
+        <button class="qa-btn" data-act="create"><svg class="ic"><use href="#i-add"/></svg>Create archive</button>
+        <button class="qa-btn" data-act="gamepack"><svg class="ic"><use href="#i-game"/></svg>Game Pack</button>
+        <button class="qa-btn" data-act="phone"><svg class="ic"><use href="#i-phone"/></svg>Send to phone</button>
+      </div>
+    </section>
+    <section class="side-section side-stats" id="side-stats"></section>
+  </aside>
+
+  <section id="content">
+    <!-- Welcome / empty state (no archive open) -->
+    <div id="welcome" hidden>
+      <div class="welcome-card">
+        <span class="welcome-icon"><svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="5" fill="var(--accent)"/><path d="M11 10h10M11 15h10M11 20h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="23.5" cy="20" r="1.8" fill="#fff"/></svg></span>
+        <h2>Welcome to ZipRAR</h2>
+        <p>Open an archive, create a new one, or pack a game with its saves.<br>You can also drag files anywhere onto this window.</p>
+        <div class="welcome-actions">
+          <button class="btn primary" data-act="open"><svg class="ic"><use href="#i-open"/></svg>Open archive</button>
+          <button class="btn soft" data-act="create"><svg class="ic"><use href="#i-add"/></svg>Create archive</button>
+          <button class="btn soft" data-act="gamepack"><svg class="ic"><use href="#i-game"/></svg>Game Pack</button>
+        </div>
+        <div class="welcome-recents" id="welcome-recents"></div>
+      </div>
+    </div>
+
+    <!-- Table view -->
+    <div id="table-wrap">
+      <table id="file-table">
+        <thead>
+          <tr>
+            <th data-sort="name" class="sortable">Name <span class="sort-arrow"></span></th>
+            <th data-sort="size" class="sortable num">Size <span class="sort-arrow"></span></th>
+            <th data-sort="packed" class="sortable num">Packed <span class="sort-arrow"></span></th>
+            <th data-sort="type" class="sortable">Type <span class="sort-arrow"></span></th>
+            <th data-sort="modified" class="sortable">Modified <span class="sort-arrow"></span></th>
+          </tr>
+        </thead>
+        <tbody id="file-tbody"></tbody>
+      </table>
+      <div id="folder-empty" class="folder-empty" hidden>
+        <svg class="ic xl"><use href="#i-folder"/></svg>
+        <p>This folder is empty.</p>
+        <button class="btn soft" id="folder-empty-up">Go up one folder</button>
+      </div>
+    </div>
+
+    <!-- Grid view -->
+    <div id="grid-wrap" hidden>
+      <div id="file-grid"></div>
+      <div id="grid-empty" class="folder-empty" hidden>
+        <svg class="ic xl"><use href="#i-folder"/></svg>
+        <p>This folder is empty.</p>
+      </div>
+    </div>
+
+    <!-- Job queue panel -->
+    <div id="job-panel" hidden>
+      <div class="job-panel-head">
+        <span><svg class="ic sm"><use href="#i-zap"/></svg> Jobs</span>
+        <button class="icon-btn sm" id="job-panel-close" title="Hide job panel"><svg class="ic sm"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="job-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== Status bar ===== -->
+<footer id="statusbar">
+  <span id="status-main">Ready</span>
+  <span class="status-sep"></span>
+  <span id="status-selected"></span>
+  <div class="status-spacer"></div>
+  <span class="lowspace-pill" id="lowspace-pill" title="Low-space mode extracts file-by-file and shrinks the archive as it goes, so it works even when free space is tight">
+    <svg class="ic sm"><use href="#i-check"/></svg> Low-space mode ready
+  </span>
+  <span class="status-sep"></span>
+  <span id="status-format"></span>
+</footer>
+
+<!-- Drop overlay -->
+<div id="drop-overlay" hidden>
+  <div class="drop-card">
+    <svg class="ic xl"><use href="#i-download"/></svg>
+    <p><strong>Drop to open or create</strong></p>
+    <p class="muted">An archive opens. Files and folders start a new archive.</p>
+  </div>
+</div>
+
+<!-- Dialog + toast roots -->
+<div id="dialog-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

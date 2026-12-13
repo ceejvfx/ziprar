@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Extract a ZIP When Your Disk Is Almost Full — Low-Space Mode Explained</title>
+<meta name="description" content="Not enough space to unzip a big file? Learn why extraction fails on a nearly full disk and how ZipRAR's low-space mode extracts ZIP files by shrinking the archive as it works.">
+<meta name="keywords" content="extract zip low disk space, not enough space to unzip, unzip without enough space, low storage extraction, disk full extract zip">
+<link rel="canonical" href="https://ceejvfx.github.io/ziprar/guides/low-disk-space.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ZipRAR by CJVFX">
+<meta property="og:title" content="How to Extract a ZIP When Your Disk Is Almost Full">
+<meta property="og:description" content="Why unzipping fails on a full disk — and how low-space extraction solves it by shrinking the ZIP as it extracts, with CRC verification.">
+<meta property="og:url" content="https://ceejvfx.github.io/ziprar/guides/low-disk-space.html">
+<meta property="og:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp">
+<meta property="og:image:alt" content="ZipRAR showing low-space mode ready while extracting a large game backup archive">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Extract a ZIP When Your Disk Is Almost Full">
+<meta name="twitter:description" content="Low-space extraction explained: the ZIP shrinks as it extracts, so a nearly full disk can still open big archives.">
+<meta name="twitter:image" content="https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "How to Extract a ZIP When Your Disk Is Almost Full — Low-Space Mode Explained",
+  "description": "Why normal ZIP extraction needs space for both the archive and its contents, and how ZipRAR's low-space extraction solves it safely with per-file CRC verification.",
+  "image": "https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp",
+  "author": {"@type": "Person", "name": "Carl Justine Dagohoy", "alternateName": "CJVFX"},
+  "publisher": {"@type": "Organization", "name": "CJVFX"},
+  "datePublished": "2026-12-13",
+  "dateModified": "2026-12-13",
+  "mainEntityOfPage": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to extract a ZIP file with low disk space using ZipRAR low-space mode",
+  "description": "Extract a large ZIP archive on a nearly full drive by enabling low-space mode, which shrinks the ZIP as each file is extracted and verified.",
+  "totalTime": "PT5M",
+  "tool": [{"@type": "HowToTool", "name": "ZipRAR by CJVFX (free)"}],
+  "step": [
+    {"@type": "HowToStep", "position": 1, "name": "Open the ZIP in ZipRAR", "text": "Open the ZIP file in ZipRAR. The status bar shows the total extracted size and whether low-space mode is available for this archive.", "url": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html#how"},
+    {"@type": "HowToStep", "position": 2, "name": "Enable low-space extraction", "text": "Click Extract To, choose the destination folder, and turn on Low-space extraction. ZipRAR shows how much free space the job needs.", "url": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html#how"},
+    {"@type": "HowToStep", "position": 3, "name": "Let ZipRAR extract and shrink the archive", "text": "ZipRAR extracts files one by one. After each file passes its CRC check, that file's data is removed from the ZIP, freeing space for the next file. If anything fails, extraction stops safely without truncating the archive.", "url": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html#how"},
+    {"@type": "HowToStep", "position": 4, "name": "Finish and free the remaining space", "text": "When extraction completes, the ZIP is empty or can be deleted, leaving only the extracted files on disk.", "url": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html#how"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "ZipRAR home", "item": "https://ceejvfx.github.io/ziprar/"},
+    {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://ceejvfx.github.io/ziprar/#guides"},
+    {"@type": "ListItem", "position": 3, "name": "Extract a ZIP when your disk is almost full", "item": "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html"}
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="../">Zip<span>RAR</span> by CJVFX</a>
+    <nav class="main" aria-label="Main">
+      <a href="../#features">Features</a>
+      <a href="../#compare">Compare</a>
+      <a href="../#download">Download</a>
+      <a href="extract-rar-free.html">Extract RAR guide</a>
+      <a href="https://github.com/ceejvfx/ziprar">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumbs"><a href="../">Home</a> › <a href="../#guides">Guides</a> › Extract a ZIP when your disk is almost full</p>
+  <article class="guide">
+    <h1>How to extract a ZIP when your disk is almost full</h1>
+    <p class="lede">You downloaded a 3 GB game or backup ZIP, but your drive only has 3.5 GB free — and the extractor says “not enough space”. This guide explains why that happens and how ZipRAR's low-space mode extracts the archive anyway, safely.</p>
+
+    <h2>Why normal extraction needs so much space</h2>
+    <p>A ZIP file is compressed. A 3 GB ZIP might contain 5 GB of files. During normal extraction, <em>both</em> exist on your disk at the same time: the 3 GB ZIP <em>plus</em> the growing 5 GB of extracted files. At the peak, you need about 8 GB free — even though the final result is only 5 GB. On a nearly full drive, extraction fails partway through, often leaving a half-extracted mess.</p>
+    <p>The usual workarounds are painful: delete other files, copy the ZIP to another drive, or extract file-by-file by hand and delete pieces as you go. Low-space mode automates that last trick — safely.</p>
+
+    <h2 id="how">How low-space extraction works</h2>
+    <p>ZipRAR's low-space mode extracts the ZIP in reverse order, one file at a time:</p>
+    <ol class="steps">
+      <li><strong>Extract one file</strong> from the end of the archive to your chosen folder.</li>
+      <li><strong>Verify it</strong> with its CRC checksum — proof the extracted copy is byte-for-byte correct.</li>
+      <li><strong>Only then</strong> remove that file's data from the ZIP, shrinking the archive and freeing space.</li>
+      <li>Repeat. The space the extracted files gain is (almost) exactly the space the ZIP gives back.</li>
+    </ol>
+    <p>The result: peak space usage stays close to the size of the <em>larger</em> of the archive or its contents — not the sum of both. That 3 GB ZIP with 5 GB inside now needs roughly 5 GB free instead of 8 GB. Before starting, ZipRAR runs preflight checks and tells you exactly how much free space the job needs, so there are no surprises mid-way.</p>
+
+    <h2>Is it safe? What if something fails?</h2>
+    <p>This is the important part, because shrinking an archive sounds scary. Low-space mode is designed so that a failure can never destroy your data:</p>
+    <ul>
+      <li><strong>CRC before truncation:</strong> a file's data is removed from the ZIP only after the extracted copy passes its CRC check. Until then, the original data is untouched.</li>
+      <li><strong>Stop on failure:</strong> if extraction or verification fails — a damaged file, a full disk, a power cut — ZipRAR stops and does <em>not</em> truncate further. Files already extracted stay extracted; the rest remain safely in the (now smaller) ZIP, and you can resume later.</li>
+      <li><strong>Keep-my-ZIP option:</strong> if you'd rather keep the original archive intact, turn low-space mode off and extract normally — or enable the option to keep a backup copy first.</li>
+    </ul>
+    <p>One honest limitation: because the archive is modified as it shrinks, low-space mode is for ZIP files. RAR and 7z archives extract normally (they aren't modified), so for those you'll still want enough free space — or extract to a different drive.</p>
+
+    <h2>Step by step</h2>
+    <ol class="steps">
+      <li><a href="../#download">Download ZipRAR free</a> (Windows 10+ or Linux) and open your ZIP file. The status bar shows the total size and “Low-space mode ready” when the archive supports it.</li>
+      <li>Click <strong>Extract To</strong>, pick the destination folder, and turn on <strong>Low-space extraction</strong>. Check the “space needed” line — it should now fit your free space.</li>
+      <li>Start extraction. Watch the ZIP shrink in the progress view as files complete. You can pause or cancel; already-extracted files are kept, and the remaining archive stays valid.</li>
+      <li>When it finishes, delete the emptied ZIP to reclaim the last of the space.</li>
+    </ol>
+    <p>Command line users can do the same with <code>archiver extract game.zip --low-space</code>.</p>
+
+    <h2>Other ways to free space first</h2>
+    <p>Low-space mode reduces what extraction needs, but a completely full disk still needs breathing room for the extracted files themselves. Quick wins before a big extraction:</p>
+    <ul>
+      <li>Empty the Recycle Bin and clear temporary files (Windows: Settings → System → Storage).</li>
+      <li>Use ZipRAR's <strong>duplicate scan</strong> — it only flags files with the same name <em>and</em> identical content, so you won't delete the wrong copies.</li>
+      <li>Extract only the files you need: open the ZIP, select a subset, and extract just those.</li>
+      <li>Send extracted files to your phone over WiFi with ZipRAR's QR feature, then remove the local copies.</li>
+    </ul>
+
+    <div class="callout"><strong>Disk nearly full?</strong> <a href="../#download">Download ZipRAR free</a> and try low-space extraction. More guides: <a href="extract-rar-free.html">extract RAR files for free</a> · <a href="winrar-alternative.html">best free WinRAR alternatives</a>.</div>
+  </article>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>ZipRAR by CJVFX — free &amp; open source (MIT).</div>
+    <div><a href="../">Home</a> · <a href="extract-rar-free.html">Extract RAR guide</a> · <a href="winrar-alternative.html">WinRAR alternatives</a> · <a href="https://github.com/ceejvfx/ziprar">GitHub</a></div>
+  </div>
+</footer>
+</body>
+</html>

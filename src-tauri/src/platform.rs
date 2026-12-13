@@ -1,0 +1,322 @@
+use crate::state::Settings;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Schedule {
+    pub id: String,
+    pub name: String,
+    pub folder: String,
+    pub out: String,
+    pub cron: String,
+}
+
+pub fn apply_integration(settings: &Settings) {
+    #[cfg(windows)]
+    {
+        if settings.context_menu {
+            let _ = win::install_context_menu();
+        } else {
+            let _ = win::remove_context_menu();
+        }
+        if settings.file_associations {
+            let _ = win::install_associations();
+        } else {
+            let _ = win::remove_associations();
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if settings.context_menu {
+            let _ = linux::install_context_menu();
+        } else {
+            let _ = linux::remove_context_menu();
+        }
+        // File associations on Linux ship via the .desktop MimeType
+        // entries in the bundle; the toggle only records preference.
+        let _ = settings.file_associations;
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = settings;
+    }
+}
+
+pub fn scan_path(path: &str) -> serde_json::Value {
+    #[cfg(windows)]
+    {
+        let candidates = [
+            "C:\\Program Files\\Windows Defender\\MpCmdRun.exe",
+            "C:\\Program Files (x86)\\Windows Defender\\MpCmdRun.exe",
+        ];
+        for c in candidates {
+            if std::path::Path::new(c).exists() {
+                let out = std::process::Command::new(c)
+                    .args(["-Scan", "-ScanType", "3", "-File", path])
+                    .output();
+                return match out {
+                    Ok(o) => serde_json::json!({
+                        "ok": o.status.success() || o.status.code() == Some(0),
+                        "message": String::from_utf8_lossy(&o.stdout).lines().last().unwrap_or("Scan finished.").to_string()
+                    }),
+                    Err(e) => serde_json::json!({"ok": false, "message": format!("Could not run Windows Defender: {}", e)}),
+                };
+            }
+        }
+        serde_json::json!({"ok": false, "message": "Windows Defender (MpCmdRun.exe) was not found on this PC."})
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let out = std::process::Command::new("clamscan")
+            .args(["-r", "--no-summary", path])
+            .output();
+        match out {
+            Ok(o) => serde_json::json!({
+                "ok": o.status.success(),
+                "message": if o.status.success() { "ClamAV scan finished: no threats found.".to_string() } else { "ClamAV reported findings or an error. Check the scan output in a terminal.".to_string() }
+            }),
+            Err(_) => serde_json::json!({"ok": false, "message": "ClamAV (clamscan) is not installed. Install clamav to enable scanning."}),
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = path;
+        serde_json::json!({"ok": false, "message": "Scanning is not supported on this platform."})
+    }
+}
+
+// ---- Backup scheduler (feature 50) ---------------------------------------
+
+fn schedules_file() -> std::path::PathBuf {
+    crate::state::data_dir().join("schedules.json")
+}
+
+pub fn list_schedules() -> Vec<Schedule> {
+    std::fs::read_to_string(schedules_file())
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn save_schedules(list: &[Schedule]) {
+    if let Ok(t) = serde_json::to_string_pretty(list) {
+        let _ = std::fs::write(schedules_file(), t);
+    }
+}
+
+pub fn create_schedule(name: &str, folder: &str, out: &str, cron: &str) -> Result<Schedule, String> {
+    let id = format!("ziprar-backup-{}", name.to_lowercase().replace(' ', "-"));
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let cmd = format!(
+        "\"{}\" create \"{}\" \"{}\"",
+        exe.to_string_lossy(),
+        out,
+        folder
+    );
+    #[cfg(windows)]
+    {
+        // cron field carries a simple daily time "HH:MM" on Windows.
+        let time = if cron.len() == 5 { cron } else { "21:00" };
+        let status = std::process::Command::new("schtasks")
+            .args([
+                "/Create", "/TN", &id, "/TR", &cmd, "/SC", "DAILY", "/ST", time, "/F",
+            ])
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err("Windows Task Scheduler refused the task.".into());
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // systemd user timer; cron is a systemd OnCalendar expression.
+        let dir = dirs::config_dir()
+            .ok_or("no config dir")?
+            .join("systemd/user");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let service = format!(
+            "[Unit]\nDescription=ZipRAR by CJVFX backup {}\n\n[Service]\nType=oneshot\nExecStart={}\n",
+            name, cmd
+        );
+        let timer = format!(
+            "[Unit]\nDescription=ZipRAR by CJVFX backup timer {}\n\n[Timer]\nOnCalendar={}\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n",
+            name,
+            if cron.is_empty() { "daily" } else { cron }
+        );
+        std::fs::write(dir.join(format!("{}.service", id)), service).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join(format!("{}.timer", id)), timer).map_err(|e| e.to_string())?;
+        let _ = std::process::Command::new("systemctl")
+            .args(["--user", "daemon-reload"])
+            .status();
+        let status = std::process::Command::new("systemctl")
+            .args(["--user", "enable", "--now", &format!("{}.timer", id)])
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err("systemd user timer could not be enabled.".into());
+        }
+    }
+    let s = Schedule {
+        id: id.clone(),
+        name: name.to_string(),
+        folder: folder.to_string(),
+        out: out.to_string(),
+        cron: cron.to_string(),
+    };
+    let mut list = list_schedules();
+    list.retain(|x| x.id != id);
+    list.push(s.clone());
+    save_schedules(&list);
+    Ok(s)
+}
+
+pub fn remove_schedule(id: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("schtasks")
+            .args(["/Delete", "/TN", id, "/F"])
+            .status();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("systemctl")
+            .args(["--user", "disable", "--now", &format!("{}.timer", id)])
+            .status();
+        if let Some(dir) = dirs::config_dir().map(|d| d.join("systemd/user")) {
+            let _ = std::fs::remove_file(dir.join(format!("{}.timer", id)));
+            let _ = std::fs::remove_file(dir.join(format!("{}.service", id)));
+        }
+        let _ = std::process::Command::new("systemctl")
+            .args(["--user", "daemon-reload"])
+            .status();
+    }
+    let mut list = list_schedules();
+    list.retain(|x| x.id != id);
+    save_schedules(&list);
+    Ok(())
+}
+
+#[cfg(windows)]
+mod win {
+    use winreg::enums::*;
+    use winreg::RegKey;
+
+    fn exe() -> String {
+        std::env::current_exe()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default()
+    }
+
+    fn set_cmd(hkcr: &RegKey, key: &str, label: &str, cmd: &str) -> std::io::Result<()> {
+        let (k, _) = hkcr.create_subkey(key)?;
+        k.set_value("", &label)?;
+        let (c, _) = k.create_subkey("command")?;
+        c.set_value("", &cmd)?;
+        Ok(())
+    }
+
+    pub fn install_context_menu() -> std::io::Result<()> {
+        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
+        let e = exe();
+        for ext in [".zip", ".rar", ".7z", ".tar", ".gz"] {
+            let base = format!("SystemFileAssociations\\{}\\shell\\ZipRAR", ext);
+            let (root, _) = hkcr.create_subkey(&base)?;
+            root.set_value("MUIVerb", &"ZipRAR by CJVFX")?;
+            root.set_value("SubCommands", &"")?;
+            root.set_value("Icon", &format!("\"{}\",0", e))?;
+            let shell = format!("{}\\shell", base);
+            set_cmd(&hkcr, &format!("{}\\01extracthere", shell), "Extract Here", &format!("\"{}\" extract-here \"%1\"", e))?;
+            set_cmd(&hkcr, &format!("{}\\02extractto", shell), "Extract to folder", &format!("\"{}\" extract-to \"%1\"", e))?;
+            set_cmd(&hkcr, &format!("{}\\03extractfiles", shell), "Extract files...", &format!("\"{}\" \"%1\"", e))?;
+            set_cmd(&hkcr, &format!("{}\\04test", shell), "Test archive", &format!("\"{}\" test \"%1\"", e))?;
+        }
+        // Add to archive on files and folders.
+        set_cmd(&hkcr, "*\\shell\\ZipRAR", "Add to archive...", &format!("\"{}\" add \"%1\"", e))?;
+        set_cmd(&hkcr, "Directory\\shell\\ZipRAR", "Add to archive...", &format!("\"{}\" add \"%1\"", e))?;
+        Ok(())
+    }
+
+    pub fn remove_context_menu() -> std::io::Result<()> {
+        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
+        for ext in [".zip", ".rar", ".7z", ".tar", ".gz"] {
+            let _ = hkcr.delete_subkey_all(format!("SystemFileAssociations\\{}\\shell\\ZipRAR", ext));
+        }
+        let _ = hkcr.delete_subkey_all("*\\shell\\ZipRAR");
+        let _ = hkcr.delete_subkey_all("Directory\\shell\\ZipRAR");
+        Ok(())
+    }
+
+    pub fn install_associations() -> std::io::Result<()> {
+        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
+        let e = exe();
+        let (prog, _) = hkcr.create_subkey("ZipRAR.Archive")?;
+        prog.set_value("", &"Archive (ZipRAR by CJVFX)")?;
+        let (icon, _) = prog.create_subkey("DefaultIcon")?;
+        icon.set_value("", &format!("\"{}\",0", e))?;
+        let (cmd, _) = prog.create_subkey("shell\\open\\command")?;
+        cmd.set_value("", &format!("\"{}\" \"%1\"", e))?;
+        for ext in [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".tgz"] {
+            let (k, _) = hkcr.create_subkey(format!("{}\\OpenWithProgids", ext))?;
+            k.set_value("ZipRAR.Archive", &"")?;
+        }
+        Ok(())
+    }
+
+    pub fn remove_associations() -> std::io::Result<()> {
+        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
+        let _ = hkcr.delete_subkey_all("ZipRAR.Archive");
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    fn exe() -> String {
+        std::env::current_exe()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default()
+    }
+
+    pub fn install_context_menu() -> std::io::Result<()> {
+        let e = exe();
+        // Nautilus scripts (right-click > Scripts).
+        if let Some(home) = dirs::home_dir() {
+            let dir = home.join(".local/share/nautilus/scripts/ZipRAR by CJVFX");
+            std::fs::create_dir_all(&dir)?;
+            for (name, arg) in [
+                ("Extract Here", "extract-here"),
+                ("Extract to folder", "extract-to"),
+                ("Test archive", "test"),
+                ("Add to archive", "add"),
+            ] {
+                let script = format!(
+                    "#!/bin/sh\nfor f in \"$@\"; do \"{}\" {} \"$f\"; done\n",
+                    e, arg
+                );
+                let p = dir.join(name);
+                std::fs::write(&p, script)?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755));
+                }
+            }
+            // Dolphin service menus.
+            let kdir = home.join(".local/share/kio/servicemenus");
+            std::fs::create_dir_all(&kdir)?;
+            let desktop = format!(
+                "[Desktop Entry]\nType=Service\nServiceTypes=KonqPopupMenu/Plugin\nMimeType=application/zip;application/x-7z-compressed;application/vnd.rar;application/x-tar;application/gzip;\nActions=extractHere;extractTo;testArchive;\nX-KDE-Priority=TopLevel\n\n[Desktop Action extractHere]\nName=Extract Here (ZipRAR by CJVFX)\nExec=\"{}\" extract-here %f\n\n[Desktop Action extractTo]\nName=Extract to folder (ZipRAR by CJVFX)\nExec=\"{}\" extract-to %f\n\n[Desktop Action testArchive]\nName=Test archive (ZipRAR by CJVFX)\nExec=\"{}\" test %f\n",
+                e, e, e
+            );
+            std::fs::write(kdir.join("ziprar.desktop"), desktop)?;
+        }
+        Ok(())
+    }
+
+    pub fn remove_context_menu() -> std::io::Result<()> {
+        if let Some(home) = dirs::home_dir() {
+            let _ = std::fs::remove_dir_all(home.join(".local/share/nautilus/scripts/ZipRAR by CJVFX"));
+            let _ = std::fs::remove_file(home.join(".local/share/kio/servicemenus/ziprar.desktop"));
+        }
+        Ok(())
+    }
+}

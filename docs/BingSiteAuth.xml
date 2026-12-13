@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Carl: Bing Webmaster Tools gives you a real BingSiteAuth.xml when you
+     verify. Replace REPLACE_WITH_BING_CODE below with your code, OR simply
+     overwrite this whole file with the file Bing gives you to download.
+     Steps: distribution/SEARCH-ENGINES.md -->
+<users>
+	<user>REPLACE_WITH_BING_CODE</user>
+</users>

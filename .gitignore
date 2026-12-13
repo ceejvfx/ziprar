@@ -1,0 +1,7 @@
+/target/
+/target-engine/
+/target-stub/
+/.tmp/
+src-tauri/stub/sfx-stub
+src-tauri/stub/sfx-stub.exe
+*.log
