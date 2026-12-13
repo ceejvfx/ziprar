@@ -107,11 +107,13 @@ jobs:
           APPIMAGE=$(ls target/release/bundle/appimage/*.AppImage | head -1)
           chmod +x "$APPIMAGE"
           xvfb-run -a "$APPIMAGE" --appimage-extract-and-run --version
-          echo "hello archiver" > test.txt
-          xvfb-run -a "$APPIMAGE" --appimage-extract-and-run create smoke.zip test.txt
-          xvfb-run -a "$APPIMAGE" --appimage-extract-and-run test smoke.zip
-          xvfb-run -a "$APPIMAGE" --appimage-extract-and-run extract smoke.zip smoke-out
-          test -f smoke-out/test.txt
+          SMOKE="$RUNNER_TEMP/ziprar-smoke"
+          mkdir -p "$SMOKE"
+          echo "hello archiver" > "$SMOKE/test.txt"
+          xvfb-run -a "$APPIMAGE" --appimage-extract-and-run create "$SMOKE/smoke.zip" "$SMOKE/test.txt"
+          xvfb-run -a "$APPIMAGE" --appimage-extract-and-run test "$SMOKE/smoke.zip"
+          xvfb-run -a "$APPIMAGE" --appimage-extract-and-run extract "$SMOKE/smoke.zip" "$SMOKE/smoke-out"
+          test -f "$SMOKE/smoke-out/test.txt"
           DEB=$(ls target/release/bundle/deb/*.deb | head -1)
           sudo dpkg -i "$DEB" || sudo apt-get install -f -y
           ZipRAR --version || /usr/bin/ZipRAR --version || ziprar --version || /usr/bin/ziprar --version
