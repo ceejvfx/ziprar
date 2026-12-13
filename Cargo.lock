@@ -4697,8 +4697,6 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 [[package]]
 name = "unrar"
 version = "0.5.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92ec61343a630d2b50d13216dea5125e157d3fc180a7d3f447d22fe146b648fc"
 dependencies = [
  "bitflags 2.13.2",
  "regex",
@@ -4709,8 +4707,6 @@ dependencies = [
 [[package]]
 name = "unrar_sys"
 version = "0.5.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b77675b883cfbe6bf41e6b7a5cd6008e0a83ba497de3d96e41a064bbeead765"
 dependencies = [
  "cc",
  "libc",
