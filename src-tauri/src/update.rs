@@ -13,6 +13,60 @@ pub struct UpdateInfo {
     pub asset_name: String,
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadCount {
+    pub total: u64,
+    pub windows: u64,
+    pub linux: u64,
+}
+
+/// Sum GitHub's per-asset download_count across all releases.
+/// Offline-safe: returns Err so the UI can simply hide the row.
+#[tauri::command]
+pub async fn download_count() -> Result<DownloadCount, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("ZipRAR")
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let url = format!(
+        "https://api.github.com/repos/{}/releases?per_page=100",
+        REPO
+    );
+    let resp = client
+        .get(&url)
+        .send()
+        .await
+        .map_err(|_| "offline".to_string())?;
+    if !resp.status().is_success() {
+        return Err("offline".to_string());
+    }
+    let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+    let mut out = DownloadCount {
+        total: 0,
+        windows: 0,
+        linux: 0,
+    };
+    if let Some(releases) = json.as_array() {
+        for rel in releases {
+            if let Some(assets) = rel["assets"].as_array() {
+                for a in assets {
+                    let c = a["download_count"].as_u64().unwrap_or(0);
+                    let name = a["name"].as_str().unwrap_or("").to_lowercase();
+                    out.total += c;
+                    if name.ends_with(".exe") || name.contains("portable") {
+                        out.windows += c;
+                    } else if name.ends_with(".appimage") || name.ends_with(".deb") {
+                        out.linux += c;
+                    }
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 fn version_gt(a: &str, b: &str) -> bool {
     let parse = |s: &str| -> Vec<u64> {
         s.trim_start_matches('v')

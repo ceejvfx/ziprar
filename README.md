@@ -53,6 +53,16 @@ cp target/release/sfx-stub* src-tauri/stub/
 tauri build
 ```
 
+## Download stats
+
+Every download is counted automatically by GitHub (each release file has an official `download_count`). A daily GitHub Actions job records the totals into this repo — no manual tracking:
+
+- Live counter + growth chart: https://ceejvfx.github.io/ziprar/#stats
+- Daily history: [stats/downloads.csv](stats/downloads.csv)
+- Current totals (machine-readable): [stats/downloads.json](stats/downloads.json)
+
+The app's About screen shows the same live total.
+
 ## License
 
 MIT. Made by Carl Justine Dagohoy (CJVFX).

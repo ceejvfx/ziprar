@@ -343,6 +343,7 @@ pub fn run() {
             commands::dupe_delete,
             update::check_update,
             update::install_update,
+            update::download_count,
             lan::send_to_phone_start,
             lan::send_to_phone_stop,
             schedules_list,

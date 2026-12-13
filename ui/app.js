@@ -1916,6 +1916,7 @@ function openSettingsDialog() {
           <tr><td>Version</td><td id="st-version">0.1.0</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
+          <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
         </table>
         <div style="margin-top:10px;display:flex;gap:7px;flex-wrap:wrap">
           <button class="btn soft small" id="st-about-whatsnew">What's new</button>
@@ -1971,6 +1972,7 @@ function openSettingsDialog() {
         const upd = await checkForUpdate(true);
         out.textContent = upd?.available ? `v${upd.version} is available.` : "You are up to date.";
       };
+      fillDownloadCount(card.querySelector("#st-downloads"));
       card.querySelector("#st-about-whatsnew").onclick = () => openWhatsNewDialog();
       card.querySelector("#st-about-report").onclick = () => openReportDialog();
     },
@@ -2093,12 +2095,23 @@ function openAboutDialog() {
         <tr><td>Version</td><td>0.1.0</td></tr>
         <tr><td>Platform</td><td>Windows + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
+        <tr><td>Downloads</td><td id="about-downloads">—</td></tr>
       </table>`,
     buttons: [
       { label: "What's new", kind: "soft", action: (c) => { c(); openWhatsNewDialog(); } },
       { label: "Close", kind: "primary" },
     ],
+    onOpen: (card) => { fillDownloadCount(card.querySelector("#about-downloads")); },
   });
+}
+async function fillDownloadCount(el) {
+  if (!el) return;
+  try {
+    const d = await call("download_count", {}, () => Promise.resolve({ total: 0, windows: 0, linux: 0 }));
+    if (d && typeof d.total === "number") {
+      el.textContent = d.total.toLocaleString("en-US") + " (Windows " + d.windows.toLocaleString("en-US") + " · Linux " + d.linux.toLocaleString("en-US") + ")";
+    }
+  } catch (e) { /* offline: keep the dash */ }
 }
 function openShortcutsDialog() {
   const rows = [

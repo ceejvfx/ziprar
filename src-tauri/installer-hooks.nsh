@@ -1,4 +1,6 @@
 ; ZipRAR by CJVFX — NSIS installer hooks
+!include "WinVer.nsh"
+!include "LogicLib.nsh"
 ; Windows 10 (1803+) or higher is required (WebView2 evergreen runtime).
 
 !macro NSIS_HOOK_PREINSTALL

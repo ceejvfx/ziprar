@@ -21,6 +21,8 @@ nav.main a:hover{color:var(--accent)}
 .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;box-shadow:0 8px 24px rgba(37,99,235,.3)}
 .btn small{display:block;font-weight:400;font-size:.78rem;opacity:.85}
 .dl-note{color:var(--muted);font-size:.9rem}
+.dl-count{color:var(--muted);font-size:.95rem;margin-top:10px}
+.dl-count strong{color:var(--text)}
 section{padding:36px 0}
 h2{font-size:1.7rem;margin:0 0 16px}h3{font-size:1.15rem;margin:22px 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}

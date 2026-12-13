@@ -88,6 +88,7 @@
       <a class="btn" href="https://github.com/ceejvfx/ziprar/releases/latest">All downloads<small>Portable ZIP, .deb, release notes</small></a>
     </div>
     <p class="dl-note">All downloads are on the official <a href="https://github.com/ceejvfx/ziprar/releases/latest">GitHub Releases page</a>. ZipRAR works fully offline; the internet is only used for optional one-click updates.</p>
+    <p class="dl-count" id="dl-count-hero" aria-live="polite">Downloaded <strong id="dl-total-hero">—</strong> times so far · Windows <span id="dl-win-hero">—</span> · Linux <span id="dl-lin-hero">—</span></p>
   </section>
 
   <section id="features">
@@ -168,16 +169,31 @@
     <h2>Download ZipRAR v0.1.0</h2>
     <div class="tablewrap">
     <table>
-      <thead><tr><th scope="col">Platform</th><th scope="col">File</th><th scope="col">Notes</th></tr></thead>
+      <thead><tr><th scope="col">Platform</th><th scope="col">File</th><th scope="col">Downloads</th><th scope="col">Notes</th></tr></thead>
       <tbody>
-        <tr><td>Windows 10 / 11</td><td><a data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/latest">Windows installer (.exe)</a></td><td>Recommended. Includes the WebView2 bootstrapper.</td></tr>
-        <tr><td>Windows 10 / 11</td><td><a data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/latest">Windows portable (.zip)</a></td><td>No install; settings stay beside the exe.</td></tr>
-        <tr><td>Linux (any distro)</td><td><a data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/latest">Linux AppImage</a></td><td>Make it executable (<code>chmod +x</code>) and run.</td></tr>
-        <tr><td>Debian / Ubuntu</td><td><a data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/latest">Linux package (.deb)</a></td><td>Installs with your package manager.</td></tr>
+        <tr><td>Windows 10 / 11</td><td><a data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/latest">Windows installer (.exe)</a></td><td data-count="setup-exe">—</td><td>Recommended. Includes the WebView2 bootstrapper.</td></tr>
+        <tr><td>Windows 10 / 11</td><td><a data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/latest">Windows portable (.zip)</a></td><td data-count="portable-zip">—</td><td>No install; settings stay beside the exe.</td></tr>
+        <tr><td>Linux (any distro)</td><td><a data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/latest">Linux AppImage</a></td><td data-count="appimage">—</td><td>Make it executable (<code>chmod +x</code>) and run.</td></tr>
+        <tr><td>Debian / Ubuntu</td><td><a data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/latest">Linux package (.deb)</a></td><td data-count="deb">—</td><td>Installs with your package manager.</td></tr>
       </tbody>
     </table>
     </div>
     <p>System requirements: Windows 10 version 1803 or higher (Windows 7/8 are not supported), or a modern 64-bit Linux. <a href="https://github.com/ceejvfx/ziprar/releases">See all releases and release notes</a>.</p>
+  </section>
+
+  <section id="stats">
+    <h2>Download stats</h2>
+    <p id="dl-stats-summary">ZipRAR has been downloaded <strong id="dl-total">—</strong> times in total — <span id="dl-win">—</span> on Windows and <span id="dl-lin">—</span> on Linux. Counts come from GitHub's official per-file download counters and update automatically.</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col">Windows</th><th scope="col">Linux</th><th scope="col">Total</th></tr></thead>
+      <tbody id="dl-versions">
+        <tr><td colspan="5">Loading download counts…</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div id="dl-chart" aria-label="Download growth chart"></div>
+    <p class="dl-note" id="dl-stats-note">Counts are recorded automatically every day from GitHub's official download counters. If they do not load, see the live numbers on the <a href="https://github.com/ceejvfx/ziprar/releases">GitHub Releases page</a>.</p>
   </section>
 
   <section id="guides">
@@ -242,6 +258,107 @@
         if (u) el.href = u;
       });
     }).catch(function(){});
+})();
+
+// Download counter. GitHub counts every release-asset download automatically;
+// a daily GitHub Actions job records the totals into stats/downloads.json in
+// the repo, and this page reads that file (falling back to the live GitHub
+// API if the recorded stats are stale). Download buttons link straight to
+// the release asset URLs so every download is counted by GitHub.
+(function(){
+  var STATS_URL = "https://raw.githubusercontent.com/ceejvfx/ziprar/main/stats/downloads.json";
+  var API_URL = "https://api.github.com/repos/ceejvfx/ziprar/releases?per_page=100";
+  var STALE_MS = 48 * 60 * 60 * 1000;
+  var fmt = function(n){ return Number(n || 0).toLocaleString("en-US"); };
+  var setText = function(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; };
+
+  function renderChart(history){
+    var box = document.getElementById("dl-chart");
+    if (!box || !history || history.length < 2) return;
+    var w = 640, h = 160, pad = 28;
+    var max = Math.max.apply(null, history.map(function(d){ return d.total; })) || 1;
+    var stepX = (w - pad * 2) / (history.length - 1);
+    var pts = history.map(function(d, i){
+      var x = pad + i * stepX;
+      var y = h - pad - (d.total / max) * (h - pad * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+    box.innerHTML =
+      '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" style="width:100%;height:auto;max-width:640px">' +
+      '<polyline points="' + pts + '" fill="none" stroke="var(--accent,#2563eb)" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<text x="' + pad + '" y="14" font-size="12" fill="currentColor">Total downloads: ' + fmt(max) + '</text>' +
+      '<text x="' + pad + '" y="' + (h - 6) + '" font-size="11" fill="currentColor">' + history[0].date + '</text>' +
+      '<text x="' + (w - pad) + '" y="' + (h - 6) + '" font-size="11" text-anchor="end" fill="currentColor">' + history[history.length - 1].date + '</text>' +
+      '</svg>';
+  }
+
+  function render(s){
+    setText("dl-total", fmt(s.total));
+    setText("dl-win", fmt(s.windows));
+    setText("dl-lin", fmt(s.linux));
+    setText("dl-total-hero", fmt(s.total));
+    setText("dl-win-hero", fmt(s.windows));
+    setText("dl-lin-hero", fmt(s.linux));
+    var perKind = {};
+    if (s.assets) Object.keys(s.assets).forEach(function(k){
+      perKind[k] = s.assets[k].count || 0;
+      if (s.assets[k].url) {
+        document.querySelectorAll('[data-asset="' + k + '"]').forEach(function(el){ el.href = s.assets[k].url; });
+      }
+    });
+    document.querySelectorAll("[data-count]").forEach(function(el){
+      var k = el.getAttribute("data-count");
+      if (perKind[k] !== undefined) el.textContent = fmt(perKind[k]);
+    });
+    var rows = (s.perVersion || []).map(function(v){
+      return "<tr><td>" + v.version + "</td><td>" + (v.date || "") + "</td><td>" + fmt(v.windows) +
+             "</td><td>" + fmt(v.linux) + "</td><td>" + fmt(v.total) + "</td></tr>";
+    }).join("");
+    var tbody = document.getElementById("dl-versions");
+    if (tbody) tbody.innerHTML = rows || "<tr><td colspan=\"5\">No releases yet.</td></tr>";
+    renderChart(s.history || []);
+  }
+
+  function fromApi(releases){
+    var s = { total: 0, windows: 0, linux: 0, perVersion: [], assets: {}, history: [] };
+    (releases || []).forEach(function(rel){
+      var rw = 0, rl = 0, rt = 0;
+      (rel.assets || []).forEach(function(a){
+        var c = a.download_count || 0, n = (a.name || "").toLowerCase();
+        rt += c;
+        if (/\.exe$/.test(n) || n.indexOf("portable") >= 0) rw += c;
+        else if (/\.appimage$/.test(n) || /\.deb$/.test(n)) rl += c;
+        var k = /setup\.exe$/.test(n) ? "setup-exe" : /portable.*\.zip$/.test(n) ? "portable-zip" :
+                /\.appimage$/.test(n) ? "appimage" : /\.deb$/.test(n) ? "deb" : null;
+        if (k && !s.assets[k]) s.assets[k] = { url: a.browser_download_url, count: c };
+      });
+      s.total += rt; s.windows += rw; s.linux += rl;
+      s.perVersion.push({ version: rel.tag_name, date: (rel.published_at || "").slice(0, 10), windows: rw, linux: rl, total: rt });
+    });
+    return s;
+  }
+
+  function fail(){
+    var tbody = document.getElementById("dl-versions");
+    if (tbody) tbody.innerHTML = "<tr><td colspan=\"5\">Download counts are temporarily unavailable — see the GitHub Releases page for live numbers.</td></tr>";
+  }
+
+  fetch(STATS_URL)
+    .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error("stats")); })
+    .then(function(s){
+      var stale = !s.updated || (Date.now() - Date.parse(s.updated)) > STALE_MS;
+      if (!stale) { render(s); return; }
+      return fetch(API_URL)
+        .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error("api")); })
+        .then(function(releases){ var live = fromApi(releases); live.history = s.history || []; render(live); })
+        .catch(function(){ render(s); });
+    })
+    .catch(function(){
+      fetch(API_URL)
+        .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error("api")); })
+        .then(function(releases){ render(fromApi(releases)); })
+        .catch(fail);
+    });
 })();
 </script>
 </body>
