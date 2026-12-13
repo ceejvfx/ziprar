@@ -88,13 +88,19 @@ jobs:
           Start-Process -FilePath $installer.FullName -ArgumentList "/S" -Wait
           $exe = "C:\Program Files\ZipRAR by CJVFX\ZipRAR.exe"
           if (-not (Test-Path $exe)) { throw "Installed exe not found" }
-          & $exe --version
-          "hello archiver" | Out-File test.txt
-          & $exe create smoke.zip test.txt
-          & $exe test smoke.zip
-          & $exe list smoke.zip
-          & $exe extract smoke.zip smoke-out
-          if (-not (Test-Path smoke-out/test.txt)) { throw "CLI extract failed" }
+          $smoke = Join-Path $env:RUNNER_TEMP "ziprar-smoke"
+          New-Item -ItemType Directory -Force $smoke | Out-Null
+          "hello archiver" | Out-File (Join-Path $smoke "test.txt")
+          function Run-Cli([string[]]$cliArgs) {
+            $p = Start-Process -FilePath $exe -ArgumentList $cliArgs -Wait -PassThru -WorkingDirectory $smoke
+            if ($p.ExitCode -ne 0) { throw "CLI failed ($($cliArgs -join ' ')) exit $($p.ExitCode)" }
+          }
+          Run-Cli @("--version")
+          Run-Cli @("create", "smoke.zip", "test.txt")
+          Run-Cli @("test", "smoke.zip")
+          Run-Cli @("list", "smoke.zip")
+          Run-Cli @("extract", "smoke.zip", "smoke-out")
+          if (-not (Test-Path (Join-Path $smoke "smoke-out/test.txt"))) { throw "CLI extract failed" }
           $un = "C:\Program Files\ZipRAR by CJVFX\uninstall.exe"
           Start-Process -FilePath $un -ArgumentList "/S" -Wait
           Start-Sleep -Seconds 3
