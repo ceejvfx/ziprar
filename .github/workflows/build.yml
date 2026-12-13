@@ -239,6 +239,13 @@ jobs:
           # The Tauri CLI refuses Tier 3 win7 triples ("Target ... does not
           # exist"), so compile the binary with cargo (build-std) and let
           # the bundler package it under the matching pc-windows triple.
+          # Older windows-targets crates do not emit a link search path
+          # for win7 triples, so add their .lib folders to LIB manually.
+          cargo fetch --target ${{ matrix.target }}
+          $archPat = if ("${{ matrix.arch }}" -eq "x64") { "x86_64" } else { "i686" }
+          $libDirs = Get-ChildItem "$env:USERPROFILE\.cargo\registry\src" -Recurse -Filter "windows.*.lib" -ErrorAction SilentlyContinue | Where-Object { $_.Directory.FullName -match $archPat } | ForEach-Object { $_.Directory.FullName } | Sort-Object -Unique
+          foreach ($d in $libDirs) { $env:LIB = "$d;$env:LIB" }
+          Write-Host "windows-targets LIB dirs: $($libDirs -join '; ')"
           cargo build --release --target ${{ matrix.target }} -p archiver
           $bundleDir = "target/${{ matrix.pctarget }}/release"
           New-Item -ItemType Directory -Force $bundleDir | Out-Null
