@@ -1,14 +1,43 @@
 {
-  "updated": "2026-12-13T16:31:44Z",
+  "updated": "2026-12-13T17:50:08Z",
   "total": 0,
   "windows": 0,
   "linux": 0,
   "latest": {
-    "version": "",
+    "version": "v0.1.0",
     "count": 0
   },
-  "perVersion": [],
-  "assets": {},
+  "perVersion": [
+    {
+      "version": "v0.1.0",
+      "date": "2026-12-13",
+      "windows": 0,
+      "linux": 0,
+      "total": 0
+    }
+  ],
+  "assets": {
+    "portable-zip": {
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.1.0/ZipRAR-portable.zip",
+      "count": 0,
+      "name": "ZipRAR-portable.zip"
+    },
+    "appimage": {
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.1.0/ZipRAR.by.CJVFX_0.1.0_amd64.AppImage",
+      "count": 0,
+      "name": "ZipRAR.by.CJVFX_0.1.0_amd64.AppImage"
+    },
+    "deb": {
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.1.0/ZipRAR.by.CJVFX_0.1.0_amd64.deb",
+      "count": 0,
+      "name": "ZipRAR.by.CJVFX_0.1.0_amd64.deb"
+    },
+    "setup-exe": {
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.1.0/ZipRAR.by.CJVFX_0.1.0_x64-setup.exe",
+      "count": 0,
+      "name": "ZipRAR.by.CJVFX_0.1.0_x64-setup.exe"
+    }
+  },
   "history": [
     {
       "date": "2026-12-13",
