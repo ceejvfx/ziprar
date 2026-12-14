@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 PackageIdentifier: CJVFX.ZipRAR
-PackageVersion: 0.2.0
+PackageVersion: 0.2.1
 PackageLocale: en-US
 Publisher: CJVFX
 PublisherUrl: https://github.com/ceejvfx
@@ -23,6 +23,6 @@ Tags:
   - compression
   - unzip
   - archive
-ReleaseNotesUrl: https://github.com/ceejvfx/ziprar/releases/tag/v0.2.0
+ReleaseNotesUrl: https://github.com/ceejvfx/ziprar/releases/tag/v0.2.1
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
