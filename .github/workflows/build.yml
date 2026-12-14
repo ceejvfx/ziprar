@@ -87,9 +87,44 @@ jobs:
         run: |
           $installer = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           Write-Host "Installer: $($installer.FullName)"
+          function Test-RarPresent {
+            return (Test-Path "C:\Program Files\WinRAR\Rar.exe") -or (Test-Path "C:\Program Files (x86)\WinRAR\Rar.exe")
+          }
+          function Uninstall-ZipRAR {
+            $un = "C:\Program Files\ZipRAR by CJVFX\uninstall.exe"
+            if (Test-Path $un) { Start-Process -FilePath $un -ArgumentList "/S" -Wait; Start-Sleep -Seconds 3 }
+          }
+          # 1) Rar option ON but network blocked: setup must still
+          #    finish cleanly and simply skip Rar.
+          $env:ZIPRAR_RAR_URL = "https://127.0.0.1:9/winrar-blocked.exe"
           Start-Process -FilePath $installer.FullName -ArgumentList "/S" -Wait
+          Remove-Item Env:ZIPRAR_RAR_URL -ErrorAction SilentlyContinue
           $exe = "C:\Program Files\ZipRAR by CJVFX\ZipRAR.exe"
+          if (-not (Test-Path $exe)) { throw "Installed exe not found (blocked-Rar install)" }
+          if (Test-RarPresent) { Write-Host "Note: Rar was already present on this runner; blocked-download assertion skipped" }
+          else { Write-Host "Blocked Rar download correctly skipped; ZipRAR installed" }
+          Uninstall-ZipRAR
+          if (Test-Path $exe) { throw "Uninstall left the exe behind (blocked-Rar install)" }
+          # 2) /NORAR: Rar must not be installed.
+          Start-Process -FilePath $installer.FullName -ArgumentList "/S", "/NORAR" -Wait
+          if (-not (Test-Path $exe)) { throw "Installed exe not found (/NORAR install)" }
+          if (Test-RarPresent) { Write-Host "Note: Rar was already present on this runner; /NORAR assertion skipped" }
+          else { Write-Host "/NORAR correctly skipped Rar" }
+          Uninstall-ZipRAR
+          # 3) Rar option ON with real network: Rar installs from
+          #    rarlab.com, RAR creation works, and uninstalling
+          #    ZipRAR leaves Rar in place. If rarlab.com is not
+          #    reachable from this runner, warn instead of failing.
+          $rarlabReachable = $false
+          try { Invoke-WebRequest -Uri "https://www.rarlab.com/rar/winrar-x64-723.exe" -Method Head -TimeoutSec 20 | Out-Null; $rarlabReachable = $true } catch { Write-Host "rarlab.com not reachable from runner: $_" }
+          Start-Process -FilePath $installer.FullName -ArgumentList "/S" -Wait
           if (-not (Test-Path $exe)) { throw "Installed exe not found" }
+          if ($rarlabReachable) {
+            if (-not (Test-RarPresent)) { throw "Rar option ON but Rar was not installed" }
+            Write-Host "Rar installed alongside ZipRAR from rarlab.com"
+          } else {
+            Write-Host "WARNING: rarlab.com unreachable; real Rar download path not verified on this runner"
+          }
           $smoke = Join-Path $env:RUNNER_TEMP "ziprar-smoke"
           New-Item -ItemType Directory -Force $smoke | Out-Null
           "hello archiver" | Out-File (Join-Path $smoke "test.txt")
@@ -119,6 +154,9 @@ jobs:
           Start-Process -FilePath $un -ArgumentList "/S" -Wait
           Start-Sleep -Seconds 3
           if (Test-Path $exe) { throw "Uninstall left the exe behind" }
+          # Uninstalling ZipRAR must never remove RARLAB's Rar.
+          if ($rarlabReachable -and -not (Test-RarPresent)) { throw "ZipRAR uninstall removed Rar" }
+          if ($rarlabReachable) { Write-Host "Rar still present after ZipRAR uninstall (correct)" }
           Write-Host "Windows smoke test passed"
 
       - name: Linux smoke test (AppImage + deb + CLI)
@@ -292,13 +330,43 @@ jobs:
           $ver = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
           $arch = "${{ matrix.arch }}"
           $installer = "ZipRAR.by.CJVFX_${ver}_Legacy-$arch-setup.exe"
+          function Test-RarPresent {
+            return (Test-Path "C:\Program Files\WinRAR\Rar.exe") -or (Test-Path "C:\Program Files (x86)\WinRAR\Rar.exe")
+          }
+          function Uninstall-LegacyZipRAR {
+            foreach ($d in @("C:\Program Files\ZipRAR by CJVFX", "C:\Program Files (x86)\ZipRAR by CJVFX")) {
+              $un = Join-Path $d "uninstall.exe"
+              if (Test-Path $un) { Start-Process -FilePath $un -ArgumentList "/S" -Wait; Start-Sleep -Seconds 3 }
+            }
+          }
+          # 1) Rar option ON but network blocked: setup must still
+          #    finish cleanly and simply skip Rar.
+          $env:ZIPRAR_RAR_URL = "https://127.0.0.1:9/winrar-blocked.exe"
           Start-Process -FilePath (Resolve-Path $installer) -ArgumentList "/S" -Wait
+          Remove-Item Env:ZIPRAR_RAR_URL -ErrorAction SilentlyContinue
           $candidates = @(
             "C:\Program Files\ZipRAR by CJVFX\ZipRAR.exe",
             "C:\Program Files (x86)\ZipRAR by CJVFX\ZipRAR.exe"
           )
+          $exeBlocked = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exeBlocked) { throw "Legacy exe not found (blocked-Rar install)" }
+          if (Test-RarPresent) { Write-Host "Note: Rar was already present on this runner; blocked-download assertion skipped" }
+          else { Write-Host "Legacy: blocked Rar download correctly skipped; ZipRAR installed" }
+          Uninstall-LegacyZipRAR
+          # 2) Rar option ON with real network: Rar 7.01 installs
+          #    from rarlab.com. Warn instead of failing if
+          #    rarlab.com is unreachable from this runner.
+          $rarlabReachable = $false
+          try { Invoke-WebRequest -Uri "https://www.rarlab.com/rar/winrar-x64-701.exe" -Method Head -TimeoutSec 20 | Out-Null; $rarlabReachable = $true } catch { Write-Host "rarlab.com not reachable from runner: $_" }
+          Start-Process -FilePath (Resolve-Path $installer) -ArgumentList "/S" -Wait
           $exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $exe) { throw "Legacy installed exe not found" }
+          if ($rarlabReachable) {
+            if (-not (Test-RarPresent)) { throw "Legacy Rar option ON but Rar was not installed" }
+            Write-Host "Legacy: Rar installed alongside ZipRAR from rarlab.com"
+          } else {
+            Write-Host "WARNING: rarlab.com unreachable; real Rar download path not verified on this runner"
+          }
           $installDir = Split-Path $exe
           # The bundled fixed WebView2 runtime must be present beside the exe
           # (directly or in a subfolder).
@@ -321,6 +389,9 @@ jobs:
           Start-Process -FilePath $un -ArgumentList "/S" -Wait
           Start-Sleep -Seconds 3
           if (Test-Path $exe) { throw "Legacy uninstall left the exe behind" }
+          # Uninstalling ZipRAR must never remove RARLAB's Rar.
+          if ($rarlabReachable -and -not (Test-RarPresent)) { throw "Legacy ZipRAR uninstall removed Rar" }
+          if ($rarlabReachable) { Write-Host "Legacy: Rar still present after ZipRAR uninstall (correct)" }
           Write-Host "Legacy smoke test passed ($arch)"
 
       - name: Upload legacy artifacts
@@ -353,19 +424,19 @@ jobs:
             dist/**/*.deb
           generate_release_notes: true
           body: |
-            ## What's new in v0.2.0
+            ## What's new in v0.2.1
 
-            - **Create RAR archives** — ZipRAR now creates .rar files using RARLAB's Rar tool on your PC (solid archives, recovery record, split volumes, password with optional header encryption). RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. If Rar is not installed, ZipRAR guides you to locate rar.exe or get Rar from rarlab.com.
-            - **Windows 7, 8 and 8.1 support** — new Legacy builds (64-bit and 32-bit) bundle the WebView2 Fixed Version Runtime 109, the last WebView2 for Windows 7/8. The standard build remains for Windows 10/11. The in-app updater automatically offers the right build for your Windows version.
-            - Convert archives to RAR as well as ZIP/7z.
-            - **New logo** — stacked violet archive books with a zipper, across the app, installers and website.
+            - **Rar installs with ZipRAR** — the Windows installer now offers “Also install RARLAB Rar (free trial)” (on by default, easy to untick). Setup downloads the official Rar installer from rarlab.com during setup and runs it, so RAR creation works right away. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar. Uninstalling ZipRAR never removes Rar. Silent installs can pass `/NORAR` to skip the Rar download.
+            - **Install Rar now in the app** — portable builds and existing installs get an “Install Rar now” button in the RAR dialog and in Settings > RAR creation. It downloads the official installer from rarlab.com with progress and launches it.
+            - **Offline-safe** — if the Rar download fails (for example, no connection), ZipRAR still finishes installing and Rar can be added later.
+            - RAR creation (solid, recovery record, split volumes, password with header encryption), Windows 7/8/8.1 Legacy builds, and everything from v0.2.0 remain.
 
             ## Downloads
 
-            - **Windows 10/11 (recommended):** `ZipRAR.by.CJVFX_0.2.0_x64-setup.exe`
-            - **Windows 7/8/8.1 64-bit:** `ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe`
-            - **Windows 7/8/8.1 32-bit:** `ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe`
+            - **Windows 10/11 (recommended):** `ZipRAR.by.CJVFX_0.2.1_x64-setup.exe`
+            - **Windows 7/8/8.1 64-bit:** `ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe`
+            - **Windows 7/8/8.1 32-bit:** `ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe`
             - **Portable (no install):** `ZipRAR-portable.zip`, `ZipRAR-Legacy-x64-portable.zip`, `ZipRAR-Legacy-x86-portable.zip`
             - **Linux:** AppImage (chmod +x and run) and .deb (Debian/Ubuntu)
 
-            Legacy installers are larger because they include the WebView2 runtime so they work offline on older PCs.
+            Legacy installers are larger because they include the WebView2 runtime so they work offline on older PCs. The Rar option needs an internet connection during setup; without one, ZipRAR installs normally and Rar can be added later.

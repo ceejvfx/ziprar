@@ -42,7 +42,7 @@
   "description": "A modern, lightweight archiver for Windows 7, 8, 8.1, 10, 11 and Linux. Open, extract, create, test, repair and convert ZIP, RAR, 7z, TAR, GZ, BZ2 and XZ archives. RAR creation uses RARLAB's Rar on your PC; ZipRAR never bundles it. Low-space extraction shrinks the ZIP as it extracts so a nearly full drive can still open big archives. Free and open source (MIT).",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Windows 7, Windows 8, Windows 8.1, Windows 10, Windows 11, Linux",
-  "softwareVersion": "0.2.0",
+  "softwareVersion": "0.2.1",
   "url": "https://ceejvfx.github.io/ziprar/",
   "downloadUrl": "https://github.com/ceejvfx/ziprar/releases/latest",
   "license": "https://github.com/ceejvfx/ziprar/blob/main/LICENSE",
@@ -51,7 +51,7 @@
   "screenshot": "https://ceejvfx.github.io/ziprar/images/ziprar-main-window.webp",
   "author": {"@type": "Person", "name": "Carl Justine Dagohoy", "alternateName": "CJVFX", "url": "https://github.com/ceejvfx"},
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "featureList": ["Extract and create RAR, ZIP, 7z, TAR, GZ, BZ2, XZ", "Create RAR archives using your installed RARLAB Rar", "Windows 7/8/8.1 Legacy build (64-bit and 32-bit)", "Low-space extraction with CRC verification", "Familiar WinRAR-style layout", "Light and dark themes", "Game backup packs with SHA-256 verification", "Duplicate file scan", "Send to phone over WiFi with QR code", "One-click updates", "Works fully offline"]
+  "featureList": ["Extract and create RAR, ZIP, 7z, TAR, GZ, BZ2, XZ", "Create RAR archives using RARLAB Rar (setup can download it from rarlab.com)", "Windows 7/8/8.1 Legacy build (64-bit and 32-bit)", "Low-space extraction with CRC verification", "Familiar WinRAR-style layout", "Light and dark themes", "Game backup packs with SHA-256 verification", "Duplicate file scan", "Send to phone over WiFi with QR code", "One-click updates", "Works fully offline"]
 }
 </script>
 <script type="application/ld+json">
@@ -61,7 +61,7 @@
   "mainEntity": [
     {"@type": "Question", "name": "Is ZipRAR free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ZipRAR is completely free and open source under the MIT license. There are no trial reminders, no ads, and no paid tier."}},
     {"@type": "Question", "name": "Does ZipRAR open RAR files?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ZipRAR extracts and tests RAR archives, including password-protected and multi-part ones. Since v0.2.0 it can also create RAR archives when RARLAB's Rar is installed on your PC."}},
-    {"@type": "Question", "name": "Can ZipRAR create RAR files?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. Install Rar (or WinRAR) from RARLAB and ZipRAR detects rar.exe automatically; without it, ZipRAR creates ZIP and 7z archives instead."}},
+    {"@type": "Question", "name": "Can ZipRAR create RAR files?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. RAR creation uses RARLAB's Rar on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar — the ZipRAR installer offers to download the official Rar installer from rarlab.com during setup, and the app has an Install Rar now button. Without Rar, ZipRAR creates ZIP and 7z archives instead."}},
     {"@type": "Question", "name": "Does ZipRAR work on Windows 7?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Download the Legacy build for Windows 7 SP1, 8 and 8.1 (64-bit for most PCs, 32-bit for 32-bit PCs). The standard build is for Windows 10 and 11."}},
     {"@type": "Question", "name": "Is ZipRAR safe to download?", "acceptedAnswer": {"@type": "Answer", "text": "ZipRAR is open source (MIT) on GitHub, so anyone can inspect the code. Downloads come from the official GitHub Releases page, and the app works fully offline — the network is only used for optional update checks and the Send to phone feature on your own WiFi."}}
   ]
@@ -87,33 +87,33 @@
 
 <main class="wrap">
   <section class="hero" id="download">
-    <p class="badge">Free &amp; open source (MIT) · Windows 7, 8, 10, 11 &amp; Linux · v0.2.0</p>
+    <p class="badge">Free &amp; open source (MIT) · Windows 7, 8, 10, 11 &amp; Linux · v0.2.1</p>
     <h1>ZipRAR — the modern archiver that extracts even when your disk is almost full</h1>
     <p class="pitch">Open, extract, create, test and convert ZIP, RAR, 7z and TAR files in a familiar WinRAR-style window with a clean Windows 11 design — now with RAR creation and a Legacy build for Windows 7/8. No trial nags. No ads. Just a fast, free archiver.</p>
     <div class="dl-groups">
       <div class="dl-group">
         <p class="dl-group-title">Windows 10/11</p>
         <div class="dl">
-          <a class="btn" id="btn-windows" data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_x64-setup.exe">Download for Windows 10/11<small>Installer (.exe) · 64-bit</small></a>
-          <a class="btn" data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-portable.zip">Portable<small>No install (.zip)</small></a>
+          <a class="btn" id="btn-windows" data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_x64-setup.exe">Download for Windows 10/11<small>Installer (.exe) · 64-bit</small></a>
+          <a class="btn" data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-portable.zip">Portable<small>No install (.zip)</small></a>
         </div>
         <p class="dl-group-note">For Windows 10 and 11 PCs.</p>
       </div>
       <div class="dl-group">
         <p class="dl-group-title">Windows 7/8/8.1 — Legacy</p>
         <div class="dl">
-          <a class="btn" id="btn-legacy-x64" data-asset="legacy-setup-exe-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe">Legacy 64-bit<small>Installer (.exe) · Most PCs: 64-bit</small></a>
-          <a class="btn" data-asset="legacy-setup-exe-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe">Legacy 32-bit<small>Installer (.exe) · 32-bit PCs only</small></a>
+          <a class="btn" id="btn-legacy-x64" data-asset="legacy-setup-exe-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe">Legacy 64-bit<small>Installer (.exe) · Most PCs: 64-bit</small></a>
+          <a class="btn" data-asset="legacy-setup-exe-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe">Legacy 32-bit<small>Installer (.exe) · 32-bit PCs only</small></a>
         </div>
-        <p class="dl-group-note">For Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — pick 32-bit only if your PC is 32-bit. Portable: <a data-asset="legacy-portable-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x64-portable.zip">64-bit (.zip)</a> · <a data-asset="legacy-portable-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x86-portable.zip">32-bit (.zip)</a></p>
+        <p class="dl-group-note">For Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — pick 32-bit only if your PC is 32-bit. Portable: <a data-asset="legacy-portable-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x64-portable.zip">64-bit (.zip)</a> · <a data-asset="legacy-portable-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x86-portable.zip">32-bit (.zip)</a></p>
       </div>
       <div class="dl-group">
         <p class="dl-group-title">Linux</p>
         <div class="dl">
-          <a class="btn" id="btn-linux" data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.AppImage">Download for Linux<small>AppImage · 64-bit</small></a>
-          <a class="btn" data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.deb">Debian / Ubuntu<small>Package (.deb)</small></a>
+          <a class="btn" id="btn-linux" data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.AppImage">Download for Linux<small>AppImage · 64-bit</small></a>
+          <a class="btn" data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.deb">Debian / Ubuntu<small>Package (.deb)</small></a>
         </div>
-        <p class="dl-group-note"><a href="https://github.com/ceejvfx/ziprar/releases/tag/v0.2.0">All v0.2.0 downloads and release notes</a></p>
+        <p class="dl-group-note"><a href="https://github.com/ceejvfx/ziprar/releases/tag/v0.2.1">All v0.2.1 downloads and release notes</a></p>
       </div>
     </div>
     <p class="dl-note">All downloads are on the official <a href="https://github.com/ceejvfx/ziprar/releases/latest">GitHub Releases page</a>. ZipRAR works fully offline; the internet is only used for optional one-click updates.</p>
@@ -129,7 +129,7 @@
       </div>
       <div class="card">
         <h3>Create RAR archives</h3>
-        <p>New in v0.2.0: create real RAR archives from ZipRAR's familiar Add dialog. RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it — install Rar (or WinRAR) from RARLAB and ZipRAR detects <code>rar.exe</code> automatically. Without it, ZIP and 7z creation work as always.</p>
+        <p>Create real RAR archives from ZipRAR's familiar Add dialog. RAR creation uses RARLAB's Rar on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar — the ZipRAR installer offers to download the official Rar installer from rarlab.com during setup, so RAR creation works right away. Without it, ZIP and 7z creation work as always.</p>
       </div>
       <div class="card">
         <h3>Windows 7/8 Legacy build</h3>
@@ -199,25 +199,25 @@
       </tbody>
     </table>
     </div>
-    <p><strong>Bottom line:</strong> WinRAR creates RAR out of the box; ZipRAR can also create RAR when RARLAB's Rar is installed on your PC (ZipRAR never bundles it). If you want the strongest 7z compression, 7-Zip is excellent. If you want a modern, nag-free app on Windows 7 through 11 — especially on a nearly full disk — ZipRAR is built for you. Read the full <a href="guides/winrar-alternative.html">free WinRAR alternative comparison</a>.</p>
-    <p class="dl-note">* RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it.</p>
+    <p><strong>Bottom line:</strong> WinRAR creates RAR out of the box; ZipRAR can also create RAR when RARLAB's Rar is installed on your PC — and its installer offers to download Rar from rarlab.com during setup (ZipRAR never bundles it). If you want the strongest 7z compression, 7-Zip is excellent. If you want a modern, nag-free app on Windows 7 through 11 — especially on a nearly full disk — ZipRAR is built for you. Read the full <a href="guides/winrar-alternative.html">free WinRAR alternative comparison</a>.</p>
+    <p class="dl-note">* RAR creation uses RARLAB's Rar on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar — setup downloads the official Rar installer from rarlab.com when you leave the option on.</p>
   </section>
 
   <section id="all-downloads">
-    <h2>Download ZipRAR v0.2.0</h2>
+    <h2>Download ZipRAR v0.2.1</h2>
     <p>Pick the build for your Windows version: the <strong>standard build</strong> for Windows 10/11, or the <strong>Legacy build</strong> for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.</p>
     <div class="tablewrap">
     <table>
       <thead><tr><th scope="col">Platform</th><th scope="col">File</th><th scope="col">Downloads</th><th scope="col">Notes</th></tr></thead>
       <tbody>
-        <tr><td>Windows 10 / 11</td><td><a data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_x64-setup.exe">Windows installer (.exe)</a></td><td data-count="setup-exe">—</td><td>Recommended for Windows 10/11 (64-bit). Includes the WebView2 bootstrapper.</td></tr>
-        <tr><td>Windows 10 / 11</td><td><a data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-portable.zip">Windows portable (.zip)</a></td><td data-count="portable-zip">—</td><td>No install; settings stay beside the exe.</td></tr>
-        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-setup-exe-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe">Legacy installer, 64-bit (.exe)</a></td><td data-count="legacy-setup-exe-x64">—</td><td>Most PCs: 64-bit. For Windows 7 SP1, 8 and 8.1.</td></tr>
-        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-setup-exe-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe">Legacy installer, 32-bit (.exe)</a></td><td data-count="legacy-setup-exe-x86">—</td><td>Only for 32-bit Windows 7 SP1, 8 and 8.1 PCs.</td></tr>
-        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-portable-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x64-portable.zip">Legacy portable, 64-bit (.zip)</a></td><td data-count="legacy-portable-x64">—</td><td>No install. Most PCs: 64-bit.</td></tr>
-        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-portable-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x86-portable.zip">Legacy portable, 32-bit (.zip)</a></td><td data-count="legacy-portable-x86">—</td><td>No install, for 32-bit PCs.</td></tr>
-        <tr><td>Linux (any distro)</td><td><a data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.AppImage">Linux AppImage</a></td><td data-count="appimage">—</td><td>Make it executable (<code>chmod +x</code>) and run.</td></tr>
-        <tr><td>Debian / Ubuntu</td><td><a data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.deb">Linux package (.deb)</a></td><td data-count="deb">—</td><td>Installs with your package manager.</td></tr>
+        <tr><td>Windows 10 / 11</td><td><a data-asset="setup-exe" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_x64-setup.exe">Windows installer (.exe)</a></td><td data-count="setup-exe">—</td><td>Recommended for Windows 10/11 (64-bit). Includes the WebView2 bootstrapper.</td></tr>
+        <tr><td>Windows 10 / 11</td><td><a data-asset="portable-zip" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-portable.zip">Windows portable (.zip)</a></td><td data-count="portable-zip">—</td><td>No install; settings stay beside the exe.</td></tr>
+        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-setup-exe-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe">Legacy installer, 64-bit (.exe)</a></td><td data-count="legacy-setup-exe-x64">—</td><td>Most PCs: 64-bit. For Windows 7 SP1, 8 and 8.1.</td></tr>
+        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-setup-exe-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe">Legacy installer, 32-bit (.exe)</a></td><td data-count="legacy-setup-exe-x86">—</td><td>Only for 32-bit Windows 7 SP1, 8 and 8.1 PCs.</td></tr>
+        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-portable-x64" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x64-portable.zip">Legacy portable, 64-bit (.zip)</a></td><td data-count="legacy-portable-x64">—</td><td>No install. Most PCs: 64-bit.</td></tr>
+        <tr><td>Windows 7 / 8 / 8.1 — Legacy</td><td><a data-asset="legacy-portable-x86" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x86-portable.zip">Legacy portable, 32-bit (.zip)</a></td><td data-count="legacy-portable-x86">—</td><td>No install, for 32-bit PCs.</td></tr>
+        <tr><td>Linux (any distro)</td><td><a data-asset="appimage" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.AppImage">Linux AppImage</a></td><td data-count="appimage">—</td><td>Make it executable (<code>chmod +x</code>) and run.</td></tr>
+        <tr><td>Debian / Ubuntu</td><td><a data-asset="deb" href="https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.deb">Linux package (.deb)</a></td><td data-count="deb">—</td><td>Installs with your package manager.</td></tr>
       </tbody>
     </table>
     </div>
@@ -226,6 +226,15 @@
 
   <section id="changelog">
     <h2>What's new</h2>
+    <div class="card">
+      <h3>v0.2.1</h3>
+      <ul>
+        <li><strong>Rar installs with ZipRAR:</strong> the Windows installer now offers “Also install RARLAB Rar (free trial)” (on by default, easy to untick). Setup downloads the official Rar installer from rarlab.com during setup and runs it, so RAR creation works right away. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB); ZipRAR itself is free and never bundles Rar. Uninstalling ZipRAR never removes Rar.</li>
+        <li><strong>Install Rar now in the app:</strong> portable builds and existing installs get an “Install Rar now” button in the RAR dialog and in Settings &gt; RAR creation — it downloads the official installer from rarlab.com with progress and launches it.</li>
+        <li><strong>Offline-safe:</strong> if the Rar download fails (for example, no connection), ZipRAR still finishes installing and Rar can be added later.</li>
+      </ul>
+      <p><a href="https://github.com/ceejvfx/ziprar/releases/tag/v0.2.1">Full v0.2.1 release notes on GitHub</a></p>
+    </div>
     <div class="card">
       <h3>v0.2.0</h3>
       <ul>
@@ -269,7 +278,7 @@
     <h2>Frequently asked questions</h2>
     <details><summary>Is ZipRAR free?</summary><p>Yes — completely free and open source under the MIT license. No trial reminders, no ads, no paid tier, ever.</p></details>
     <details><summary>Does ZipRAR open RAR files?</summary><p>Yes. ZipRAR extracts and tests RAR archives, including password-protected and multi-part ones. Since v0.2.0 it can also create RAR archives when RARLAB's Rar is installed on your PC (see below).</p></details>
-    <details><summary>Can ZipRAR create RAR files?</summary><p>Yes. RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. Install Rar (or WinRAR) from RARLAB and ZipRAR detects <code>rar.exe</code> automatically, so you can create RAR archives from ZipRAR's Add dialog. Without Rar installed, ZipRAR creates ZIP and 7z archives instead — both open on every computer.</p></details>
+    <details><summary>Can ZipRAR create RAR files?</summary><p>Yes. RAR creation uses RARLAB's Rar on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar — the ZipRAR installer offers to download the official Rar installer from rarlab.com during setup, and the app has an “Install Rar now” button (Settings &gt; RAR creation). ZipRAR detects <code>rar.exe</code> automatically. Without Rar installed, ZipRAR creates ZIP and 7z archives instead — both open on every computer.</p></details>
     <details><summary>Does ZipRAR work on Windows 7?</summary><p>Yes — download the <a href="#all-downloads">Legacy build</a> for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit; pick the 32-bit Legacy download only if your PC runs 32-bit Windows. The standard build is for Windows 10 and 11.</p></details>
     <details><summary>Is ZipRAR safe? Is it open source?</summary><p>Yes. The full source code is on <a href="https://github.com/ceejvfx/ziprar">GitHub</a> under the MIT license, and downloads come only from the official GitHub Releases page. ZipRAR works fully offline; the network is used only for optional update checks and sending files to your phone over your own WiFi.</p></details>
     <details><summary>What formats does ZipRAR support?</summary><p>ZIP, RAR, 7z, TAR, GZ, BZ2 and XZ — open, extract, create, test, repair and convert. RAR creation uses RARLAB's Rar on your PC; ZipRAR never bundles it.</p></details>

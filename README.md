@@ -6,29 +6,30 @@ A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** �
 
 ## Download
 
-Get v0.2.0 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.0) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
+Get v0.2.1 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.1) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
 
 | Platform | Download | Notes |
 |---|---|---|
-| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.0_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
-| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
-| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.0_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.AppImage) | `chmod +x` and run. |
-| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.0_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.0/ZipRAR.by.CJVFX_0.2.0_amd64.deb) | Installs with your package manager. |
+| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.1_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
+| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
+| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.1_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.AppImage) | `chmod +x` and run. |
+| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.1_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.deb) | Installs with your package manager. |
 
-## What's new in v0.2.0
+## What's new in v0.2.1
 
-- **RAR creation** — create RAR archives from ZipRAR. RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it: install Rar (or WinRAR) from RARLAB and ZipRAR detects `rar.exe` automatically. Without Rar installed, ZIP and 7z creation work as always.
-- **Windows 7/8/8.1 support** — new Legacy builds (64-bit and 32-bit installers and portables) for Windows 7 SP1, 8 and 8.1, alongside the standard Windows 10/11 build.
-- **New logo** — stacked violet archive books with a zipper, across the app, installers, website and portfolio.
+- **Rar installs with ZipRAR** — the Windows installer offers “Also install RARLAB Rar (free trial)” (on by default, easy to untick; silent installs can pass `/NORAR`). Setup downloads the official Rar installer from rarlab.com during setup and runs it, so RAR creation works right away. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar. Uninstalling ZipRAR never removes Rar.
+- **Install Rar now in the app** — portable builds and existing installs get an “Install Rar now” button in the RAR dialog and in Settings > RAR creation; it downloads the official installer from rarlab.com with progress and launches it.
+- **Offline-safe** — if the Rar download fails (for example, no connection), ZipRAR still finishes installing and Rar can be added later.
+- From v0.2.0: RAR creation (solid, recovery record, split, password), Windows 7/8/8.1 Legacy builds, new logo.
 
 ## Highlights
 
 - Open, extract, create, test, repair and convert **ZIP, RAR, 7z, TAR, GZ, BZ2, XZ**
-- **Create RAR archives** using your own RARLAB Rar — ZipRAR detects `rar.exe` and never bundles Rar itself
+- **Create RAR archives** using RARLAB's Rar — setup can download it from rarlab.com during install (free trial; ZipRAR never bundles it), and ZipRAR detects `rar.exe` automatically
 - **Windows 7 to 11**: standard build for Windows 10/11, Legacy build (64-bit + 32-bit) for Windows 7 SP1, 8 and 8.1
 - **Low-space extraction** (the Hatch signature): the ZIP shrinks as it extracts, so a nearly full drive can still open big archives — each file is CRC-verified before the archive is truncated, and any failure stops safely
 - Familiar layout: menu bar, Add / Extract To / Test / View / Delete toolbar, file table, right-click "Extract Here" — WinRAR users feel at home immediately
@@ -37,7 +38,7 @@ Get v0.2.0 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0
 - Duplicate scan with a strict rule: only same name **and** same content counts as a duplicate
 - Send to phone over WiFi with a QR code, watch-folder auto-extract, backup scheduler, checksums, benchmark, self-extracting archives, command line
 - One-click updates from GitHub Releases (stable + optional beta channel)
-- Works fully offline; the network is only used for update checks and Send to phone on your LAN
+- Works fully offline; the network is only used for update checks, Send to phone on your LAN, and the optional Rar download from rarlab.com
 
 ## System requirements
 

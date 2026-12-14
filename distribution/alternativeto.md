@@ -10,7 +10,7 @@ Submit at: https://alternativeto.net → "Add application" (needs a free Alterna
 Free modern archiver for Windows 7–11 & Linux that extracts ZIP files even when your disk is almost full.
 
 **Description:**
-ZipRAR by CJVFX is a free, open-source archiver for Windows 7, 8, 8.1, 10, 11 and Linux with a familiar WinRAR-style layout and a modern Windows 11 Fluent design. It opens, extracts, creates, tests, repairs and converts ZIP, RAR, 7z, TAR, GZ, BZ2 and XZ archives. RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it.
+ZipRAR by CJVFX is a free, open-source archiver for Windows 7, 8, 8.1, 10, 11 and Linux with a familiar WinRAR-style layout and a modern Windows 11 Fluent design. It opens, extracts, creates, tests, repairs and converts ZIP, RAR, 7z, TAR, GZ, BZ2 and XZ archives. RAR creation uses RARLAB's Rar on your PC (free 40-day trial). ZipRAR never bundles it — its installer offers to download the official Rar installer from rarlab.com during setup.
 
 Its signature feature is low-space extraction: the ZIP shrinks as it extracts — each file is CRC-verified before its data is removed from the archive, and any failure stops safely — so a nearly full drive can still open big archives that fail in other tools.
 
@@ -50,4 +50,4 @@ ZipRAR also includes game backup packs with SHA-256 verification, a safe duplica
 
 ---
 
-**Honest note for the listing:** RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it — Rar or WinRAR must be installed for RAR creation; ZIP/7z creation needs nothing extra. Windows 7/8/8.1 use the Legacy build (most PCs: 64-bit).
+**Honest note for the listing:** RAR creation uses RARLAB's Rar on your PC (RARLAB's product, free 40-day trial). ZipRAR never bundles it — the ZipRAR installer offers to download the official Rar installer from rarlab.com during setup, and the app has an Install Rar now button; ZIP/7z creation needs nothing extra. Windows 7/8/8.1 use the Legacy build (most PCs: 64-bit).

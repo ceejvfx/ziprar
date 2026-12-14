@@ -32,7 +32,7 @@ fn print_help() {
     println!("  archiver --version                 Print version");
     println!("\nOptions for extract/create: --password <pw>  --level <0-9>  --low-space  --smart");
     println!("Create options: --format <zip|7z|rar>  --solid  --recovery  --rar-path <rar.exe>");
-    println!("RAR creation uses RARLAB's Rar tool on your PC (rarlab.com). ZipRAR never bundles it.");
+    println!("RAR creation uses RARLAB's Rar tool on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB); ZipRAR never bundles it — setup or the app can download the official installer from rarlab.com. ZipRAR itself is free.");
 }
 
 fn cli_extract(archive: &Path, dest: &Path, password: Option<String>, low_space: bool) -> i32 {
@@ -434,6 +434,7 @@ pub fn run() {
             update::check_update,
             update::install_update,
             update::download_count,
+            update::install_rar,
             lan::send_to_phone_start,
             lan::send_to_phone_stop,
             schedules_list,

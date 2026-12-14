@@ -193,21 +193,21 @@ mod tests {
     use super::*;
 
     const NAMES: &[&str] = &[
-        "ZipRAR.by.CJVFX_0.2.0_x64-setup.exe",
-        "ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe",
-        "ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe",
+        "ZipRAR.by.CJVFX_0.2.1_x64-setup.exe",
+        "ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe",
+        "ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe",
         "ZipRAR-portable.zip",
         "ZipRAR-Legacy-x64-portable.zip",
         "ZipRAR-Legacy-x86-portable.zip",
-        "ZipRAR.by.CJVFX_0.2.0_amd64.AppImage",
-        "ZipRAR.by.CJVFX_0.2.0_amd64.deb",
+        "ZipRAR.by.CJVFX_0.2.1_amd64.AppImage",
+        "ZipRAR.by.CJVFX_0.2.1_amd64.deb",
     ];
 
     #[test]
     fn standard_windows_gets_standard_setup() {
         assert_eq!(
             pick_asset_name(NAMES, AssetKind::WindowsStandard).as_deref(),
-            Some("ZipRAR.by.CJVFX_0.2.0_x64-setup.exe")
+            Some("ZipRAR.by.CJVFX_0.2.1_x64-setup.exe")
         );
     }
 
@@ -215,7 +215,7 @@ mod tests {
     fn legacy_x64_gets_legacy_x64() {
         assert_eq!(
             pick_asset_name(NAMES, AssetKind::WindowsLegacyX64).as_deref(),
-            Some("ZipRAR.by.CJVFX_0.2.0_Legacy-x64-setup.exe")
+            Some("ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe")
         );
     }
 
@@ -223,7 +223,7 @@ mod tests {
     fn legacy_x86_gets_legacy_x86() {
         assert_eq!(
             pick_asset_name(NAMES, AssetKind::WindowsLegacyX86).as_deref(),
-            Some("ZipRAR.by.CJVFX_0.2.0_Legacy-x86-setup.exe")
+            Some("ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe")
         );
     }
 
@@ -231,7 +231,7 @@ mod tests {
     fn linux_gets_appimage() {
         assert_eq!(
             pick_asset_name(NAMES, AssetKind::Linux).as_deref(),
-            Some("ZipRAR.by.CJVFX_0.2.0_amd64.AppImage")
+            Some("ZipRAR.by.CJVFX_0.2.1_amd64.AppImage")
         );
     }
 }
@@ -373,4 +373,159 @@ async fn download_and_launch(
 
 async fn tokio_sleep() {
     std::thread::sleep(std::time::Duration::from_millis(150));
+}
+
+/* ---------------- RARLAB Rar installer download ----------------
+   Rar is RARLAB's product (free 40-day trial, then a licence is
+   required by RARLAB). ZipRAR never bundles or hosts it: on the
+   user's request it downloads the official installer from
+   rarlab.com and launches it. ZipRAR itself stays free. */
+
+/// Pinned official installers (verified on rarlab.com, Dec 2026).
+/// Windows 7/8 use 7.01, the last line with a 32-bit build and
+/// Windows 7 support; Windows 10/11 use the newest x64 build,
+/// resolved from rarlab.com at download time.
+const RAR_X64_PINNED: &str = "https://www.rarlab.com/rar/winrar-x64-723.exe";
+const RAR_X64_WIN7: &str = "https://www.rarlab.com/rar/winrar-x64-701.exe";
+const RAR_X32_WIN7: &str = "https://www.rarlab.com/rar/winrar-x32-701.exe";
+
+/// Which official Rar installer fits this machine.
+/// Returns (url, file name). Windows only.
+async fn rar_installer_target() -> Result<(String, String), String> {
+    if !cfg!(windows) {
+        return Err(
+            "Automatic Rar install is available on Windows. On Linux, install Rar from rarlab.com, then ZipRAR will detect it."
+                .to_string(),
+        );
+    }
+    if !os_is_x64() {
+        return Ok((RAR_X32_WIN7.to_string(), "winrar-x32-701.exe".to_string()));
+    }
+    let legacy_os = windows_build().map(|b| b < 10240).unwrap_or(false);
+    if legacy_os {
+        return Ok((RAR_X64_WIN7.to_string(), "winrar-x64-701.exe".to_string()));
+    }
+    // Windows 10/11: resolve the newest x64 installer from
+    // rarlab.com, falling back to the pinned build offline.
+    let client = reqwest::Client::builder()
+        .user_agent("ZipRAR")
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+    if let Ok(resp) = client.get("https://www.rarlab.com/download.htm").send().await {
+        if resp.status().is_success() {
+            if let Ok(html) = resp.text().await {
+                if let Some(name) = archiver_engine::latest_rar_x64_installer_name(&html) {
+                    return Ok((format!("https://www.rarlab.com/rar/{}", name), name));
+                }
+            }
+        }
+    }
+    Ok((RAR_X64_PINNED.to_string(), "winrar-x64-723.exe".to_string()))
+}
+
+/// Download the official RARLAB Rar installer from rarlab.com and
+/// launch it (visible, so the user controls RARLAB's own options).
+/// Runs as a job with download progress; the job report says
+/// whether Rar is detected afterwards. Uninstalling ZipRAR never
+/// removes Rar — it is the user's own RARLAB install.
+#[tauri::command]
+pub fn install_rar(
+    app: AppHandle,
+    state: tauri::State<crate::state::AppState>,
+) -> Result<String, String> {
+    if !cfg!(windows) {
+        return Err(
+            "Automatic Rar install is available on Windows. On Linux, install Rar from rarlab.com, then ZipRAR will detect it."
+                .to_string(),
+        );
+    }
+    let (job_id, ctl) = state.jobs.new_job();
+    let jid = job_id.clone();
+    tauri::async_runtime::spawn(async move {
+        let result = download_and_run_rar_installer(&app, &jid, &ctl).await;
+        crate::jobs::clear_taskbar(&app);
+        match result {
+            Ok(installed) => {
+                let _ = app.emit(
+                    "job-done",
+                    serde_json::json!({"jobId": jid, "ok": true, "report": {"ok": true, "rarInstalled": installed}}),
+                );
+            }
+            Err(e) => {
+                let _ = app.emit(
+                    "job-done",
+                    serde_json::json!({"jobId": jid, "ok": false, "report": {"ok": false}, "error": e}),
+                );
+            }
+        }
+        if let Some(st) = app.try_state::<crate::state::AppState>() {
+            st.jobs.finish(&jid);
+        }
+    });
+    Ok(job_id)
+}
+
+async fn download_and_run_rar_installer(
+    app: &AppHandle,
+    job_id: &str,
+    ctl: &crate::jobs::JobControl,
+) -> Result<bool, String> {
+    use futures_util::StreamExt;
+    use std::io::Write;
+    use std::sync::atomic::Ordering;
+    let (url, file_name) = rar_installer_target().await?;
+    let client = reqwest::Client::builder()
+        .user_agent("ZipRAR")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let resp = client.get(&url).send().await.map_err(|_| {
+        "Could not download Rar from rarlab.com. Check your connection and try again, or get Rar from rarlab.com in your browser.".to_string()
+    })?;
+    if !resp.status().is_success() {
+        return Err(
+            "rarlab.com did not return the Rar installer. Try again, or get Rar from rarlab.com in your browser."
+                .to_string(),
+        );
+    }
+    let total = resp.content_length().unwrap_or(0);
+    let dest = std::env::temp_dir().join(&file_name);
+    let mut file = std::fs::File::create(&dest).map_err(|e| e.to_string())?;
+    let mut stream = resp.bytes_stream();
+    let mut done: u64 = 0;
+    let started = std::time::Instant::now();
+    while let Some(chunk) = stream.next().await {
+        if ctl.cancelled.load(Ordering::Relaxed) {
+            return Err("Rar download cancelled.".into());
+        }
+        let chunk = chunk.map_err(|_| {
+            "The Rar download was interrupted. Check your connection and try again.".to_string()
+        })?;
+        file.write_all(&chunk).map_err(|e| e.to_string())?;
+        done += chunk.len() as u64;
+        let secs = started.elapsed().as_secs_f64().max(0.001);
+        crate::jobs::emit_progress(
+            app,
+            job_id,
+            &archiver_engine::Progress {
+                done_bytes: done,
+                total_bytes: total,
+                current_file: file_name.clone(),
+                files_done: 0,
+                files_total: 1,
+                bytes_per_sec: done as f64 / secs,
+            },
+        );
+    }
+    drop(file);
+    // Launch RARLAB's installer visibly and wait for it to finish.
+    let status = std::process::Command::new(&dest).status().map_err(|e| {
+        format!(
+            "Downloaded the Rar installer but could not start it: {}. You can run {} from your temp folder.",
+            e, file_name
+        )
+    })?;
+    let _ = status;
+    // Rar counts as installed when the engine detects it now.
+    Ok(archiver_engine::rar_tool_info(None).is_some())
 }

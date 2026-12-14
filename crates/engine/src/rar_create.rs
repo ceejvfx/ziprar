@@ -4,8 +4,10 @@
 //! using UnRAR code to create RAR archives, and ZipRAR ships no RAR
 //! compressor of its own. Like other archivers that offer RAR
 //! creation, ZipRAR drives the Rar command-line tool (`rar.exe` /
-//! `rar`) that the user already has installed from RARLAB. ZipRAR
-//! never bundles, downloads or redistributes Rar.
+//! `rar`) from RARLAB. ZipRAR never bundles or redistributes Rar;
+//! when the user asks, setup (or the app) downloads the official
+//! Rar installer from rarlab.com and runs it — Rar stays RARLAB's
+//! product, installed by the user.
 //!
 //! Creation stages the source files in a temp directory (hard links
 //! where possible, copies otherwise) so the archive-internal names
@@ -28,6 +30,29 @@ use std::sync::atomic::Ordering;
 use crate::error::{EngineError, Result};
 use crate::types::{CreateOptions, ProgressCb};
 use crate::util::{make_temp_dir, ProgressTracker};
+
+/// Pick the newest `winrar-x64-<digits>.exe` file name mentioned
+/// in RARLAB's download page HTML. Used to resolve the official
+/// Rar installer URL at download time (ZipRAR never bundles Rar;
+/// setup or the app downloads the installer from rarlab.com).
+pub fn latest_rar_x64_installer_name(html: &str) -> Option<String> {
+    let needle = "winrar-x64-";
+    let mut best: Option<(u64, String)> = None;
+    let mut rest = html;
+    while let Some(pos) = rest.find(needle) {
+        let tail = &rest[pos + needle.len()..];
+        let digits: String = tail.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if !digits.is_empty() && tail[digits.len()..].starts_with(".exe") {
+            if let Ok(n) = digits.parse::<u64>() {
+                if best.as_ref().map(|(b, _)| n > *b).unwrap_or(true) {
+                    best = Some((n, format!("winrar-x64-{}.exe", digits)));
+                }
+            }
+        }
+        rest = &rest[pos + needle.len()..];
+    }
+    best.map(|(_, name)| name)
+}
 
 /// Information about a detected Rar tool.
 #[derive(Debug, Clone)]
@@ -664,6 +689,28 @@ mod tests {
         assert_eq!(volume_number("out.rar", "out"), None);
         assert_eq!(volume_number("other.part1.rar", "out"), None);
         assert_eq!(volume_number("out.part1.zip", "out"), None);
+    }
+
+    #[test]
+    fn picks_newest_x64_installer_from_download_page() {
+        let html = r#"<a href="rar/winrar-x64-701.exe">old</a>
+                      <a href="rar/winrar-x64-723.exe">new</a>
+                      <a href="rar/winrar-x64-720.exe">mid</a>
+                      <a href="rar/winrar-arm64-730b2.exe">beta arm</a>
+                      <a href="rar/winrar-x64-723.exe">dup</a>"#;
+        assert_eq!(
+            latest_rar_x64_installer_name(html).as_deref(),
+            Some("winrar-x64-723.exe")
+        );
+    }
+
+    #[test]
+    fn installer_name_ignores_non_numeric_and_missing() {
+        assert_eq!(latest_rar_x64_installer_name("<p>no links</p>"), None);
+        assert_eq!(
+            latest_rar_x64_installer_name("winrar-x64-abc.exe winrar-x64-.exe"),
+            None
+        );
     }
 
     #[test]

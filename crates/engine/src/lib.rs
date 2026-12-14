@@ -57,7 +57,7 @@ pub use ops::{
     convert_archive, create_archive, delete_entries, extract, extract_entry_to_temp, get_comment,
     list_archive, read_entry_bytes, repair_zip, set_comment, test_archive,
 };
-pub use rar_create::{find_rar_tool, rar_tool_info, RarToolInfo};
+pub use rar_create::{find_rar_tool, latest_rar_x64_installer_name, rar_tool_info, RarToolInfo};
 pub use types::{
     ArchiveFormat, ArchiveInfo, BenchmarkReport, ChecksumAlgo, ConflictCb, ConflictDecision,
     ConflictPolicy, Control, CreateFormat, CreateOptions, CreateReport, EntryInfo,

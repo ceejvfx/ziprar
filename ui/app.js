@@ -22,7 +22,7 @@ function openExternal(url) {
   if (TAURI?.opener?.openUrl) { TAURI.opener.openUrl(url); return; }
   window.open(url, "_blank");
 }
-const APP_VERSION_FALLBACK = "0.2.0";
+const APP_VERSION_FALLBACK = "0.2.1";
 let cachedAppVersion = APP_VERSION_FALLBACK;
 async function getAppVersion() {
   try {
@@ -762,6 +762,7 @@ function handleJobDone(p) {
   renderJobs();
   finishProgressDialog(p.jobId, p.report);
   const r = p.report || {};
+  if (job?.onDone) { const cb = job.onDone; job.onDone = null; cb(r); }
   if (r.cancelled) toast("Job cancelled", "info");
   else if (r.ok === false) toast("Job finished with problems — see the report", "error", "Details", () => showJobReport(job, r));
   else if (job?.kind === "dupe") openDupeDialog(r);
@@ -1014,9 +1015,35 @@ async function refreshRarStatus(el) {
     return st;
   } catch { el.textContent = "Could not check for Rar."; return null; }
 }
+/* Download the official Rar installer from rarlab.com and launch
+   it (Rar is RARLAB's product — free 40-day trial, then a licence
+   is required by RARLAB; ZipRAR itself is free and never bundles
+   Rar). Resolves true when Rar is detected afterwards. */
+function installRarNow() {
+  return new Promise(async (resolve) => {
+    try {
+      const jobId = await call("install_rar", {}, () => demoStartJob("rar-install", "Installing RARLAB Rar", 3800000, 1, { ok: true, rarInstalled: true }));
+      const job = trackJob(jobId, "rar-install", "Installing RARLAB Rar");
+      job.onDone = async (r) => {
+        let ok = !!r?.rarInstalled;
+        if (!ok) {
+          try { const st = await call("rar_tool_status", {}, () => ({ found: true, path: "C:\\Program Files\\WinRAR\\Rar.exe", version: "7.01", customPath: "" })); ok = !!st?.found; } catch { /* keep false */ }
+        }
+        if (ok) toast("RARLAB Rar installed — RAR creation is ready", "ok");
+        else toast("Rar was not installed. ZIP and 7z creation still work; you can install Rar later from rarlab.com.", "error");
+        resolve(ok);
+      };
+      openProgressDialog(jobId);
+    } catch (e) {
+      errorDialog("Rar install could not start", String(e?.message || e));
+      resolve(false);
+    }
+  });
+}
 /* Returns true when Rar is available. When it is not, shows the
-   modern explainer dialog: locate rar.exe, get Rar from rarlab.com,
-   or fall back to ZIP (onUseZip). */
+   modern explainer dialog: install Rar now (downloads the
+   official installer from rarlab.com), locate rar.exe, get Rar
+   from rarlab.com, or fall back to ZIP (onUseZip). */
 function ensureRarTool(onUseZip) {
   return new Promise(async (resolve) => {
     let st = null;
@@ -1025,14 +1052,18 @@ function ensureRarTool(onUseZip) {
     let decided = false;
     Dialog.open({
       title: "RAR creation needs Rar", icon: "i-archive",
-      body: `<p>Creating <strong>.rar</strong> files uses <strong>RARLAB's Rar</strong> tool — the same engine inside WinRAR. ZipRAR never bundles it, because RAR creation belongs to RARLAB.</p>
-             <p>Rar was not found on this PC. You can:</p>
-             <div class="info-box">${iconSvg("i-info")}<span><strong>Locate rar.exe</strong> if WinRAR/Rar is already installed, or <strong>get Rar</strong> (free trial) from rarlab.com and install it, then try again. ZIP and 7z creation work without it.</span></div>`,
+      body: `<p>Creating <strong>.rar</strong> files uses <strong>RARLAB's Rar</strong> tool — the same engine inside WinRAR. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar.</p>
+             <p>Rar was not found on this PC. <strong>Install Rar now</strong> downloads the official installer from rarlab.com and runs it. ZIP and 7z creation work without it.</p>`,
       buttons: [
         { label: "Cancel", kind: "soft", action: (c) => { decided = true; resolve(false); c(); } },
         { label: "Use ZIP instead", kind: "soft", action: (c) => { decided = true; if (onUseZip) onUseZip(); resolve(false); c(); } },
         { label: "Get Rar from rarlab.com", kind: "soft", action: () => { openExternal("https://www.rarlab.com/download.htm"); } },
-        { label: "Locate rar.exe…", kind: "primary", action: async (c) => {
+        { label: "Install Rar now", kind: "primary", action: async (c) => {
+            decided = true; c();
+            const ok = await installRarNow();
+            resolve(ok);
+          } },
+        { label: "Locate rar.exe…", kind: "soft", action: async (c) => {
             const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Program Files\\WinRAR\\Rar.exe"]);
             if (!picked?.length) return;
             try {
@@ -1112,7 +1143,7 @@ function openCreateDialog(prefillSources) {
           <button class="radio-pill ${s.format === "rar" ? "on" : ""}" data-f="rar">RAR</button>
           <button class="radio-pill" data-f="sfx">Self-extracting (.exe)</button>
         </div>
-        <div class="info-box" id="cr-rar-note" hidden>${iconSvg("i-info")}<span>RAR creation uses <strong>RARLAB's Rar</strong> on your PC. ZipRAR never bundles it. <span id="cr-rar-status">Checking for Rar…</span></span></div>
+        <div class="info-box" id="cr-rar-note" hidden>${iconSvg("i-info")}<span>RAR creation uses <strong>RARLAB's Rar</strong> on your PC (free 40-day trial, then a licence is required by RARLAB). ZipRAR never bundles it. <span id="cr-rar-status">Checking for Rar…</span></span></div>
         <div class="info-box" id="cr-sfx-note" hidden>${iconSvg("i-info")}<span>A self-extracting archive is a Windows <strong>.exe</strong> that unpacks itself — the person receiving it does not need Archiver or WinRAR. On Linux, Archiver still produces the same Windows .exe for Windows recipients.</span></div></div>
       <div class="d-section" id="cr-rar-opts" hidden><h4>RAR options</h4>
         <div class="switch-row"><span class="sw-text">Solid archive<small>Packs files together for a smaller archive; slower to update later.</small></span>
@@ -1982,8 +2013,8 @@ function openSettingsDialog() {
             <button class="radio-pill ${s.format === "rar" ? "on" : ""}" data-f="rar">RAR</button>
           </div></div>
         <div class="field"><label class="f-label">Rar tool for RAR creation</label>
-          <div class="input-row"><input class="text-input" id="st-rarpath" value="${esc(s.rarToolPath || "")}" placeholder="Auto-detect (WinRAR folder)"><button class="btn soft small" id="st-rar-browse">Browse…</button></div>
-          <div class="f-hint">RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. <span id="st-rar-status">Checking…</span></div></div>
+          <div class="input-row"><input class="text-input" id="st-rarpath" value="${esc(s.rarToolPath || "")}" placeholder="Auto-detect (WinRAR folder)"><button class="btn soft small" id="st-rar-browse">Browse…</button><button class="btn primary small" id="st-rar-install" hidden>Install Rar now</button></div>
+          <div class="f-hint">RAR creation uses RARLAB's Rar on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar — Install Rar now downloads the official installer from rarlab.com. <span id="st-rar-status">Checking…</span></div></div>
         <div class="field"><label class="f-label">Default compression level</label>
           <div class="range-row"><input type="range" id="st-level" min="0" max="7" value="${s.level}"><span class="range-val" id="st-level-val"></span></div></div>
         ${sw("st-verify", "Verify after creating", "Re-read the finished archive and check every file.", s.verifyAfterCreate)}
@@ -2017,7 +2048,7 @@ function openSettingsDialog() {
       <div class="tab-page" data-page="about">
         <table class="kv">
           <tr><td>App</td><td>ZipRAR by CJVFX</td></tr>
-          <tr><td>Version</td><td id="st-version">0.2.0</td></tr>
+          <tr><td>Version</td><td id="st-version">0.2.1</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
           <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
@@ -2073,7 +2104,15 @@ function openSettingsDialog() {
       card.querySelector("#st-watch-browse").onclick = browseInto("#st-watch", "D:\\Downloads");
       refreshRarStatus(card.querySelector("#st-rar-status")).then((st) => {
         if (st?.customPath) card.querySelector("#st-rarpath").value = st.customPath;
+        card.querySelector("#st-rar-install").hidden = !!st?.found;
       });
+      card.querySelector("#st-rar-install").onclick = async () => {
+        const ok = await installRarNow();
+        if (ok) {
+          card.querySelector("#st-rar-install").hidden = true;
+          refreshRarStatus(card.querySelector("#st-rar-status"));
+        }
+      };
       card.querySelector("#st-rar-browse").onclick = async () => {
         const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Program Files\\WinRAR\\Rar.exe"]);
         if (picked?.length) {
@@ -2169,7 +2208,7 @@ function saveReportDraft(card) {
 async function checkForUpdate(manual) {
   try {
     const upd = await call("check_update", { beta: state.settings.betaChannel }, () => new Promise((res) => setTimeout(() => res({
-      available: true, version: "0.2.0",
+      available: true, version: "0.2.1",
       notes: "• Create RAR archives with RARLAB's Rar on your PC\n• Windows 7, 8 and 8.1 support through the Legacy build\n• Convert archives to RAR as well as ZIP/7z",
     }), 500)));
     state.update = upd;
@@ -2184,7 +2223,7 @@ async function checkForUpdate(manual) {
 }
 function openWhatsNewDialog() {
   const upd = state.update;
-  const notes = upd?.notes || "• Create RAR archives with RARLAB's Rar on your PC (solid, recovery record, split, password)\n• Windows 7, 8 and 8.1 support through the Legacy build\n• New logo: stacked violet archive books with a zipper\n• Low-space extraction that works even when the disk is nearly full\n• Game Pack with save folders and verified restore\n• Duplicate finder with Carl's exact duplicate rule\n• Send to phone over Wi-Fi with a QR code";
+  const notes = upd?.notes || "• Rar installs with ZipRAR: setup offers RARLAB's Rar (free trial) downloaded from rarlab.com, so RAR creation works right away\n• Create RAR archives with RARLAB's Rar on your PC (solid, recovery record, split, password)\n• Windows 7, 8 and 8.1 support through the Legacy build\n• New logo: stacked violet archive books with a zipper\n• Low-space extraction that works even when the disk is nearly full\n• Game Pack with save folders and verified restore\n• Duplicate finder with Carl's exact duplicate rule\n• Send to phone over Wi-Fi with a QR code";
   Dialog.open({
     title: upd?.available ? `What's new in v${upd.version}` : "What's new", icon: "i-spark", width: "wide",
     body: `<p>${upd?.available ? "A new version of Archiver is ready. Your archives and settings stay as they are." : "Highlights of this version of Archiver:"}</p>
@@ -2210,7 +2249,7 @@ function openAboutDialog() {
         <h3 style="font-size:18px;margin:8px 0 2px">ZipRAR by CJVFX</h3>
         <p class="muted">A modern archiver that feels familiar.<br>Made by Carl Justine Dagohoy.</p></div>
       <table class="kv">
-        <tr><td>Version</td><td id="about-version">0.2.0</td></tr>
+        <tr><td>Version</td><td id="about-version">0.2.1</td></tr>
         <tr><td>Platform</td><td>Windows 7/8/10/11 + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
         <tr><td>Downloads</td><td id="about-downloads">—</td></tr>

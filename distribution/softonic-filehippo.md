@@ -60,5 +60,5 @@ rar extractor, unzip, zip opener, 7z, archiver, winrar alternative, compression,
 
 ## Developer info
 - Developer: CJVFX (Carl Justine Dagohoy)
-- Version: 0.2.0
+- Version: 0.2.1
 - Changelog: https://github.com/ceejvfx/ziprar/releases

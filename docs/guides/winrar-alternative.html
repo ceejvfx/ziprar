@@ -98,16 +98,16 @@
       </tbody>
     </table>
     </div>
-    <p class="dl-note">* RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it. Windows 7/8/8.1 use ZipRAR's Legacy build.</p>
+    <p class="dl-note">* RAR creation uses RARLAB's Rar on your PC (free 40-day trial). ZipRAR never bundles it — setup downloads the official Rar installer from rarlab.com when you leave the option on. Windows 7/8/8.1 use ZipRAR's Legacy build.</p>
 
     <h2>ZipRAR — the modern WinRAR-style option</h2>
     <p>ZipRAR is built for people who like WinRAR's workflow but want a current, free app. The layout deliberately mirrors WinRAR — menu bar, Add / Extract To / Test / View / Delete toolbar, file table, right-click “Extract Here” — while the design is Windows 11 Fluent with light/dark themes and modern dialogs throughout.</p>
     <p>Its standout feature is <a href="low-disk-space.html">low-space extraction</a>: the ZIP shrinks as it extracts (each file CRC-verified first), so a nearly full drive can open archives that would fail elsewhere. Extras include game backup packs with SHA-256 verification, a safe duplicate scan, send-to-phone over WiFi, a backup scheduler, and one-click updates from GitHub Releases.</p>
-    <p>Since v0.2.0, ZipRAR can also <strong>create RAR archives</strong>: RAR creation uses RARLAB's Rar on your PC. ZipRAR never bundles it — install Rar (or WinRAR) from RARLAB and ZipRAR detects <code>rar.exe</code> automatically. A Legacy build covers Windows 7 SP1, 8 and 8.1 (64-bit and 32-bit), while the standard build targets Windows 10/11.</p>
+    <p>Since v0.2.0, ZipRAR can also <strong>create RAR archives</strong>: RAR creation uses RARLAB's Rar on your PC. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB); ZipRAR itself is free and never bundles Rar — the ZipRAR installer offers to download the official Rar installer from rarlab.com during setup, and ZipRAR detects <code>rar.exe</code> automatically. A Legacy build covers Windows 7 SP1, 8 and 8.1 (64-bit and 32-bit), while the standard build targets Windows 10/11.</p>
     <h3>Pros</h3>
     <ul><li>Free and open source (MIT), no nags or ads</li><li>Familiar WinRAR layout, modern design, dark mode</li><li>Low-space extraction — unique among archivers</li><li>Creates RAR archives with your RARLAB Rar installed</li><li>One-click updates; works fully offline</li><li>Windows 7, 8, 8.1, 10, 11 and Linux (AppImage/.deb)</li></ul>
     <h3>Cons</h3>
-    <ul><li>RAR creation needs RARLAB's Rar installed separately (ZipRAR never bundles it)</li><li>Windows 7/8/8.1 use a separate Legacy download</li><li>Newer project (v0.2.0) — less battle-tested than 7-Zip</li></ul>
+    <ul><li>RAR creation needs RARLAB's Rar (free trial) — ZipRAR's installer can download it from rarlab.com during setup, but ZipRAR never bundles it</li><li>Windows 7/8/8.1 use a separate Legacy download</li><li>Newer project (v0.2.1) — less battle-tested than 7-Zip</li></ul>
 
     <h2>7-Zip — the compression champion</h2>
     <p>7-Zip has been the default free archiver for two decades, and for good reason: its 7z format often produces the smallest archives, it opens almost everything (including RAR), and it runs on very old Windows versions. The trade-offs are a dated interface, no dark mode worth mentioning, and manual updates.</p>
