@@ -1,26 +1,26 @@
 {
-  "updated": "2026-12-14T19:28:11Z",
-  "total": 39,
-  "windows": 28,
+  "updated": "2026-12-15T23:17:31Z",
+  "total": 49,
+  "windows": 38,
   "linux": 11,
   "latest": {
     "version": "v0.2.1",
-    "count": 16
+    "count": 23
   },
   "perVersion": [
     {
       "version": "v0.2.1",
       "date": "2026-12-14",
-      "windows": 12,
+      "windows": 19,
       "linux": 4,
-      "total": 16
+      "total": 23
     },
     {
       "version": "v0.2.0",
       "date": "2026-12-13",
-      "windows": 12,
+      "windows": 15,
       "linux": 4,
-      "total": 16
+      "total": 19
     },
     {
       "version": "v0.1.0",
@@ -33,17 +33,17 @@
   "assets": {
     "legacy-portable-x64": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x64-portable.zip",
-      "count": 2,
+      "count": 4,
       "name": "ZipRAR-Legacy-x64-portable.zip"
     },
     "legacy-portable-x86": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x86-portable.zip",
-      "count": 2,
+      "count": 4,
       "name": "ZipRAR-Legacy-x86-portable.zip"
     },
     "portable-zip": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-portable.zip",
-      "count": 2,
+      "count": 4,
       "name": "ZipRAR-portable.zip"
     },
     "appimage": {
@@ -68,7 +68,7 @@
     },
     "setup-exe": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_x64-setup.exe",
-      "count": 2,
+      "count": 3,
       "name": "ZipRAR.by.CJVFX_0.2.1_x64-setup.exe"
     }
   },
@@ -83,6 +83,12 @@
       "date": "2026-12-14",
       "total": 39,
       "windows": 28,
+      "linux": 11
+    },
+    {
+      "date": "2026-12-15",
+      "total": 49,
+      "windows": 38,
       "linux": 11
     }
   ]
