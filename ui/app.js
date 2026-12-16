@@ -1,32 +1,31 @@
 "use strict";
 /* =====================================================================
    ZipRAR by CJVFX — frontend (vanilla JS, no build step)
-   Tauri 2 shell loads this file. When window.__TAURI__ is absent the UI
-   runs in DEMO MODE with seeded data so Carl can preview in a browser.
-   All backend calls go through call() which guards invoke access.
+   The Tauri 2 shell loads this file. All backend calls go through
+   call() which guards invoke access.
    ===================================================================== */
 
 /* ---------------- Tauri bridge ---------------- */
 const TAURI = window.__TAURI__ || null;
-const invokeFn = TAURI ? (TAURI.core?.invoke || TAURI.invoke || null) : null;
+const invokeFn = (TAURI ? (TAURI.core?.invoke || TAURI.invoke || null) : null)
+  || window.__TAURI_INTERNALS__?.invoke || null;
 const listenFn = TAURI ? (TAURI.event?.listen || null) : null;
-const IS_DEMO = !invokeFn;
 
-/* call(cmd, args, demoFn): invoke the shell command, or run demoFn in browser preview. */
-async function call(cmd, args, demoFn) {
-  if (!IS_DEMO) return invokeFn(cmd, args || {});
-  if (demoFn) return demoFn(args || {});
-  throw new Error("Command not available in demo mode: " + cmd);
+/* call(cmd, args): invoke a shell command. ZipRAR runs inside its
+   Tauri shell; without the shell bridge there is no backend. */
+async function call(cmd, args) {
+  if (!invokeFn) throw new Error("ZipRAR backend unavailable: " + cmd);
+  return invokeFn(cmd, args || {});
 }
 function openExternal(url) {
   if (TAURI?.opener?.openUrl) { TAURI.opener.openUrl(url); return; }
   window.open(url, "_blank");
 }
-const APP_VERSION_FALLBACK = "0.2.1";
+const APP_VERSION_FALLBACK = "0.2.2";
 let cachedAppVersion = APP_VERSION_FALLBACK;
 async function getAppVersion() {
   try {
-    const v = await call("app_version", {}, () => APP_VERSION_FALLBACK);
+    const v = await call("app_version", {});
     if (v) cachedAppVersion = String(v);
   } catch (e) { /* keep fallback */ }
   return cachedAppVersion;
@@ -37,11 +36,8 @@ function fillAppVersion(el) {
   getAppVersion().then((v) => { if (el.isConnected) el.textContent = v; });
 }
 function onEvent(name, handler) {
-  if (listenFn) { listenFn(name, (e) => handler(e.payload)); }
-  else { demoListeners[name] = demoListeners[name] || []; demoListeners[name].push(handler); }
+  if (listenFn) listenFn(name, (e) => handler(e.payload));
 }
-const demoListeners = {};
-function emitDemo(name, payload) { (demoListeners[name] || []).forEach((h) => h(payload)); }
 
 /* ---------------- Helpers ---------------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -138,73 +134,14 @@ const state = {
   favorites: [],
   settings: { ...DEFAULT_SETTINGS },
   jobs: new Map(),     // jobId -> job object
+  index: null,         // folder index built once per opened archive
+  visibleRows: [],     // rows of the current folder (sorted/filtered)
+  renderedCount: 0,    // how many visibleRows are in the DOM (chunked)
+  thumbCache: new Map(), // entry path -> thumbnail dataUrl
   update: null,
   stats: null,
   lastClicked: null,   // for shift-select anchor (index into visible rows)
 };
-
-/* ---------------- Demo data ---------------- */
-const DEMO_ENTRIES = [
-  { path: "saves/", size: 0, packed_size: 0, is_dir: true, modified: "2026-12-10T21:14:00", method: "Stored", encrypted: false },
-  { path: "saves/slot1.sav", size: 482310, packed_size: 121004, is_dir: false, modified: "2026-12-10T21:14:00", method: "Deflate", encrypted: false },
-  { path: "saves/slot2.sav", size: 479882, packed_size: 118733, is_dir: false, modified: "2026-12-09T18:02:00", method: "Deflate", encrypted: false },
-  { path: "saves/autosave.sav", size: 501204, packed_size: 130552, is_dir: false, modified: "2026-12-10T22:47:00", method: "Deflate", encrypted: false },
-  { path: "textures/", size: 0, packed_size: 0, is_dir: true, modified: "2026-12-08T15:30:00", method: "Stored", encrypted: false },
-  { path: "textures/hero_diffuse.png", size: 2840112, packed_size: 2793405, is_dir: false, modified: "2026-12-08T15:30:00", method: "Deflate", encrypted: false },
-  { path: "textures/level1_atlas.jpg", size: 1955880, packed_size: 1940211, is_dir: false, modified: "2026-12-08T15:31:00", method: "Deflate", encrypted: false },
-  { path: "readme.txt", size: 1834, packed_size: 902, is_dir: false, modified: "2026-12-07T10:05:00", method: "Deflate", encrypted: false },
-  { path: "config.json", size: 4210, packed_size: 1310, is_dir: false, modified: "2026-12-10T20:00:00", method: "Deflate", encrypted: false },
-  { path: "level1.dat", size: 12884901, packed_size: 4022110, is_dir: false, modified: "2026-12-09T12:44:00", method: "Deflate", encrypted: false },
-  { path: "photo.jpg", size: 3422100, packed_size: 3401880, is_dir: false, modified: "2026-12-06T09:12:00", method: "Deflate", encrypted: false },
-  { path: "soundtrack.mp3", size: 6233110, packed_size: 6201455, is_dir: false, modified: "2026-12-05T17:20:00", method: "Deflate", encrypted: false },
-  { path: "mods/", size: 0, packed_size: 0, is_dir: true, modified: "2026-12-04T11:00:00", method: "Stored", encrypted: false },
-  { path: "mods/patch-notes.txt", size: 960, packed_size: 512, is_dir: false, modified: "2026-12-04T11:00:00", method: "Deflate", encrypted: false },
-  { path: "private-notes.txt", size: 2210, packed_size: 1044, is_dir: false, modified: "2026-12-11T08:30:00", method: "AES-256", encrypted: true },
-];
-function demoArchiveInfo(path) {
-  const entries = DEMO_ENTRIES.map((e) => ({ ...e }));
-  return {
-    path: path || "C:\\Users\\Carl\\Backups\\game-backup.zip",
-    format: "ZIP",
-    entries,
-    comment: "Game backup — saves + textures. Made with ZipRAR by CJVFX.",
-    total_size: entries.reduce((a, e) => a + (e.size || 0), 0),
-    total_packed: entries.reduce((a, e) => a + (e.packed_size || 0), 0),
-  };
-}
-const DEMO_RECENTS = [
-  { path: "C:\\Users\\Carl\\Backups\\game-backup.zip", name: "game-backup.zip", lastOpened: "2026-12-13T20:41:00" },
-  { path: "C:\\Users\\Carl\\Documents\\school-docs.7z", name: "school-docs.7z", lastOpened: "2026-12-12T19:05:00" },
-  { path: "D:\\Downloads\\texture-pack.zip", name: "texture-pack.zip", lastOpened: "2026-12-11T14:22:00" },
-];
-const DEMO_FAVORITES = [
-  { path: "C:\\Users\\Carl\\Backups\\game-backup.zip", name: "game-backup.zip" },
-];
-
-/* Demo job simulator: emits the same events the shell emits. */
-let demoJobSeq = 0;
-function demoStartJob(kind, label, totalBytes, filesTotal, report) {
-  const jobId = "demo-job-" + (++demoJobSeq);
-  const job = { jobId, kind, label, totalBytes, filesTotal, doneBytes: 0, filesDone: 0, paused: false, timer: null, report };
-  state.jobs.set(jobId, job);
-  job.timer = setInterval(() => {
-    if (job.paused) return;
-    const step = Math.max(totalBytes / 40, 40000) * (0.6 + Math.random() * 0.8);
-    job.doneBytes = Math.min(totalBytes, job.doneBytes + step);
-    job.filesDone = Math.min(filesTotal, Math.floor((job.doneBytes / totalBytes) * filesTotal));
-    const files = ["saves/slot1.sav", "textures/hero_diffuse.png", "level1.dat", "photo.jpg", "config.json"];
-    emitDemo("job-progress", {
-      jobId, doneBytes: Math.round(job.doneBytes), totalBytes,
-      currentFile: files[job.filesDone % files.length],
-      filesDone: job.filesDone, filesTotal, bytesPerSec: Math.round(step * 4),
-    });
-    if (job.doneBytes >= totalBytes) {
-      clearInterval(job.timer);
-      emitDemo("job-done", { jobId, report: report || { ok: true, files: filesTotal, bytes: totalBytes } });
-    }
-  }, 260);
-  return jobId;
-}
 
 /* ---------------- Toasts ---------------- */
 function toast(msg, kind, actionLabel, actionFn) {
@@ -354,69 +291,100 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", app
 /* ---------------- Settings persistence ---------------- */
 async function loadSettings() {
   try {
-    const s = await call("get_settings", {}, () => {
-      try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("archiver_settings") || "{}") }; }
-      catch { return { ...DEFAULT_SETTINGS }; }
-    });
+    const s = await call("get_settings", {});
     state.settings = { ...DEFAULT_SETTINGS, ...(s || {}) };
   } catch { state.settings = { ...DEFAULT_SETTINGS }; }
   state.view = state.settings.view || "table";
 }
 async function saveSettings() {
   try {
-    await call("save_settings", { settings: state.settings }, () => {
-      localStorage.setItem("archiver_settings", JSON.stringify(state.settings));
-    });
+    await call("save_settings", { settings: state.settings });
   } catch (e) { /* settings save is best-effort */ }
 }
 
-/* ---------------- Archive model: folder derivation ---------------- */
-function currentChildren() {
-  if (!state.archive) return [];
-  const cwd = state.cwd;
-  const seen = new Map();
-  for (const e of state.archive.entries) {
-    const p = e.path;
-    if (cwd && !p.startsWith(cwd)) continue;
-    const rest = p.slice(cwd.length);
-    if (!rest) continue;
-    const slash = rest.indexOf("/");
-    if (slash === -1) {
-      seen.set(p, e); // direct file child
-    } else {
-      const folderPath = cwd + rest.slice(0, slash + 1);
-      if (!seen.has(folderPath)) {
-        const explicit = state.archive.entries.find((x) => x.path === folderPath && x.is_dir);
-        seen.set(folderPath, explicit || { path: folderPath, size: 0, packed_size: 0, is_dir: true, modified: e.modified, method: "Stored", encrypted: false, implicit: true });
+/* ---------------- Archive model: folder index ----------------
+   Built once when an archive opens. The old code re-scanned every
+   entry for every folder on every render (quadratic on big
+   archives); the index makes folder listing O(children). */
+function buildFolderIndex(entries) {
+  const byPath = new Map();
+  const folders = new Map(); // folderPath -> folder row (aggregated)
+  const children = new Map(); // folderPath -> direct child rows
+  const chainCache = new Map(); // parent folder -> ancestor folder rows
+  const fileCount = { n: 0 };
+  const ensureFolder = (folderPath, modified) => {
+    let f = folders.get(folderPath);
+    if (!f) {
+      f = { path: folderPath, size: 0, packed_size: 0, is_dir: true, modified: modified || null, method: "Stored", encrypted: false, implicit: true, childCount: 0 };
+      folders.set(folderPath, f);
+      const parent = folderPath.slice(0, folderPath.lastIndexOf("/", folderPath.length - 2) + 1);
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(f);
+      if (parent) ensureFolder(parent, modified);
+    }
+    return f;
+  };
+  for (const e of entries) {
+    byPath.set(e.path, e);
+    if (e.is_dir) {
+      const f = ensureFolder(e.path, e.modified);
+      f.implicit = false;
+      f.modified = e.modified;
+      f.method = e.method || "Stored";
+      continue;
+    }
+    fileCount.n++;
+    const slash = e.path.lastIndexOf("/");
+    const parent = slash === -1 ? "" : e.path.slice(0, slash + 1);
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(e);
+    // Aggregate into every ancestor folder (chain cached per parent:
+    // archive entries arrive grouped by folder).
+    let chain = chainCache.get(parent);
+    if (!chain) {
+      chain = [];
+      let acc = "";
+      const parts = parent ? parent.split("/") : [];
+      for (let i = 0; i < parts.length - 1; i++) {
+        acc += parts[i] + "/";
+        chain.push(ensureFolder(acc, e.modified));
       }
+      chainCache.set(parent, chain);
+    }
+    for (const f of chain) {
+      f.size += e.size || 0;
+      f.packed_size += e.packed_size || 0;
+      f.childCount++;
     }
   }
-  let rows = Array.from(seen.values()).map((e) => {
-    if (e.is_dir) { // aggregate folder sizes from descendants
-      let size = 0, packed = 0, count = 0;
-      for (const x of state.archive.entries) {
-        if (!x.is_dir && x.path.startsWith(e.path)) { size += x.size || 0; packed += x.packed_size || 0; count++; }
-      }
-      return { ...e, size, packed_size: packed, childCount: count };
-    }
-    return e;
-  });
+  return { byPath, folders, children, fileCount: fileCount.n };
+}
+function sortKeyOf(r, key) {
+  if (r._sk && r._skKey === key) return r._sk;
+  let v;
+  if (key === "name") v = displayName(r).toLowerCase();
+  else if (key === "size") v = r.size || 0;
+  else if (key === "packed") v = r.packed_size || 0;
+  else if (key === "type") v = typeOf(r);
+  else v = r.modified || "";
+  r._sk = v; r._skKey = key;
+  return v;
+}
+function currentChildren() {
+  if (!state.archive || !state.index) return [];
+  let rows = (state.index.children.get(state.cwd) || []).slice();
   if (state.filter) {
     const q = state.filter.toLowerCase();
     rows = rows.filter((r) => displayName(r).toLowerCase().includes(q));
   }
   const { key, dir } = state.sort;
-  rows.sort((a, b) => {
+  const decorated = rows.map((r) => [sortKeyOf(r, key), r]);
+  decorated.sort((x, y) => {
+    const a = x[1], b = y[1];
     if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1; // folders first, WinRAR-style
-    let va, vb;
-    if (key === "name") { va = displayName(a).toLowerCase(); vb = displayName(b).toLowerCase(); }
-    else if (key === "size") { va = a.size || 0; vb = b.size || 0; }
-    else if (key === "packed") { va = a.packed_size || 0; vb = b.packed_size || 0; }
-    else if (key === "type") { va = typeOf(a); vb = typeOf(b); }
-    else { va = a.modified || ""; vb = b.modified || ""; }
-    return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+    return (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0) * dir;
   });
-  return rows;
+  return decorated.map((d) => d[1]);
 }
 function displayName(entry) {
   const p = entry.path.replace(/\/$/, "");
@@ -424,11 +392,19 @@ function displayName(entry) {
 }
 function visibleFilesRecursive(selectionPaths) {
   // Expand selected folders into their file entries (for extract/delete counts).
-  if (!state.archive) return [];
+  if (!state.archive || !state.index) return [];
+  const sel = new Set(selectionPaths);
   const out = [];
   for (const e of state.archive.entries) {
     if (e.is_dir) continue;
-    if (selectionPaths.some((s) => e.path === s || e.path.startsWith(s.endsWith("/") ? s : s + "/"))) out.push(e.path);
+    if (sel.has(e.path)) { out.push(e.path); continue; }
+    // Walk ancestors: a selected folder covers everything under it.
+    let p = e.path;
+    let slash = p.lastIndexOf("/");
+    while (slash !== -1) {
+      if (sel.has(p.slice(0, slash + 1))) { out.push(e.path); break; }
+      slash = p.lastIndexOf("/", slash - 1);
+    }
   }
   return out;
 }
@@ -504,6 +480,26 @@ function renderSidebar() {
     $$("[data-open]", wr).forEach((li) => li.onclick = () => openArchive(li.dataset.open));
   } else wr.innerHTML = "";
 }
+const RENDER_CHUNK = 200;
+function rowHtmlTable(r, i) {
+  return `
+    <tr data-path="${esc(r.path)}" data-index="${i}" class="${state.selection.has(r.path) ? "selected" : ""}" draggable="${r.is_dir ? "false" : "true"}">
+      <td><span class="cell-name">${iconSvg(iconFor(r), r.is_dir ? "folder-ic" : "")}<span class="nm">${esc(displayName(r))}</span>${r.encrypted ? iconSvg("i-lock", "lock-ic") : ""}</span></td>
+      <td class="num">${fmtSize(r.size)}</td>
+      <td class="num dim">${fmtSize(r.packed_size)}</td>
+      <td class="dim">${esc(typeOf(r))}${r.is_dir && r.childCount ? ` · ${r.childCount} file${r.childCount === 1 ? "" : "s"}` : ""}</td>
+      <td class="dim">${esc(fmtDate(r.modified))}</td>
+    </tr>`;
+}
+function rowHtmlGrid(r, i) {
+  const thumb = state.thumbCache.get(r.path);
+  return `
+    <div class="grid-tile ${state.selection.has(r.path) ? "selected" : ""}" data-path="${esc(r.path)}" data-index="${i}" draggable="${r.is_dir ? "false" : "true"}">
+      <div class="grid-thumb">${thumb ? `<img src="${thumb}" alt="">` : iconSvg(iconFor(r), r.is_dir ? "folder-ic" : "")}</div>
+      <div class="grid-name">${esc(displayName(r))}</div>
+      <div class="grid-sub">${r.is_dir ? (r.childCount || 0) + " files" : fmtSize(r.size)}</div>
+    </div>`;
+}
 function renderContent() {
   const has = !!state.archive;
   $("#welcome").hidden = has;
@@ -511,105 +507,155 @@ function renderContent() {
   $("#grid-wrap").hidden = !(has && state.view === "grid");
   $("#view-table-btn").classList.toggle("active", state.view === "table");
   $("#view-grid-btn").classList.toggle("active", state.view === "grid");
-  if (!has) return;
-  const rows = currentChildren();
-  // Table
-  const tbody = $("#file-tbody");
-  tbody.innerHTML = rows.map((r, i) => `
-    <tr data-path="${esc(r.path)}" data-index="${i}" class="${state.selection.has(r.path) ? "selected" : ""}" draggable="${r.is_dir ? "false" : "true"}">
-      <td><span class="cell-name">${iconSvg(iconFor(r), r.is_dir ? "folder-ic" : "")}<span class="nm">${esc(displayName(r))}</span>${r.encrypted ? iconSvg("i-lock", "lock-ic") : ""}</span></td>
-      <td class="num">${r.is_dir ? fmtSize(r.size) : fmtSize(r.size)}</td>
-      <td class="num dim">${fmtSize(r.packed_size)}</td>
-      <td class="dim">${esc(typeOf(r))}${r.is_dir && r.childCount ? ` · ${r.childCount} file${r.childCount === 1 ? "" : "s"}` : ""}</td>
-      <td class="dim">${esc(fmtDate(r.modified))}</td>
-    </tr>`).join("");
-  $("#folder-empty").hidden = rows.length > 0;
-  $$("#file-tbody tr").forEach((tr) => wireRow(tr, rows));
-  // Sort arrows
+  if (!has) { state.visibleRows = []; state.renderedCount = 0; return; }
+  state.visibleRows = currentChildren();
+  state.renderedCount = 0;
+  $("#file-tbody").innerHTML = "";
+  $("#file-grid").innerHTML = "";
+  $("#folder-empty").hidden = state.visibleRows.length > 0;
+  $("#grid-empty").hidden = state.visibleRows.length > 0;
   $$("#file-table thead th").forEach((th) => {
     const arrow = th.querySelector(".sort-arrow");
     arrow.innerHTML = th.dataset.sort === state.sort.key
       ? `<svg class="ic" style="width:11px;height:11px;vertical-align:-1px;${state.sort.dir === 1 ? "transform:rotate(180deg)" : ""}"><use href="#i-chev-d"/></svg>` : "";
   });
-  // Grid
-  const grid = $("#file-grid");
-  grid.innerHTML = rows.map((r, i) => `
-    <div class="grid-tile ${state.selection.has(r.path) ? "selected" : ""}" data-path="${esc(r.path)}" data-index="${i}" draggable="${r.is_dir ? "false" : "true"}">
-      <div class="grid-thumb">${iconSvg(iconFor(r), r.is_dir ? "folder-ic" : "")}</div>
-      <div class="grid-name">${esc(displayName(r))}</div>
-      <div class="grid-sub">${r.is_dir ? (r.childCount || 0) + " files" : fmtSize(r.size)}</div>
-    </div>`).join("");
-  $("#grid-empty").hidden = rows.length > 0;
-  $$("#file-grid .grid-tile").forEach((el) => wireRow(el, rows));
-  // Lazy thumbnails for images in grid view (real mode only fetches when needed)
-  if (state.view === "grid" && !IS_DEMO) {
-    $$("#file-grid .grid-tile").forEach(async (el) => {
-      const entry = rows[Number(el.dataset.index)];
-      if (entry && typeOf(entry) === "Image") {
-        try {
-          const prev = await call("read_entry_preview", { path: state.archive.path, entry: entry.path, password: state.password });
-          if (prev?.dataUrl) el.querySelector(".grid-thumb").innerHTML = `<img src="${prev.dataUrl}" alt="">`;
-        } catch { /* keep icon thumb */ }
+  appendNextChunk();
+}
+function appendNextChunk() {
+  const rows = state.visibleRows;
+  if (state.renderedCount >= rows.length) return;
+  const from = state.renderedCount;
+  const to = Math.min(rows.length, from + RENDER_CHUNK);
+  let html = "";
+  if (state.view === "table") {
+    for (let i = from; i < to; i++) html += rowHtmlTable(rows[i], i);
+    $("#file-tbody").insertAdjacentHTML("beforeend", html);
+  } else {
+    for (let i = from; i < to; i++) html += rowHtmlGrid(rows[i], i);
+    $("#file-grid").insertAdjacentHTML("beforeend", html);
+    observeThumbs(from, to);
+  }
+  state.renderedCount = to;
+}
+function maybeAppendOnScroll(el) {
+  if (!el) return;
+  if (el.scrollTop + el.clientHeight > el.scrollHeight - 600) appendNextChunk();
+}
+/* Thumbnails load only for tiles near the viewport, at most 4 at a
+   time, and are cached per archive entry. */
+let thumbObserver = null;
+let thumbInFlight = 0;
+const thumbQueue = [];
+function observeThumbs(from, to) {
+  if (state.view !== "grid") return;
+  if (!thumbObserver) {
+    thumbObserver = new IntersectionObserver((hits) => {
+      for (const h of hits) {
+        if (h.isIntersecting) { thumbObserver.unobserve(h.target); queueThumb(h.target); }
       }
-    });
+    }, { root: $("#grid-wrap"), rootMargin: "200px" });
+  }
+  const tiles = $$("#file-grid .grid-tile");
+  for (let i = from; i < to && i < tiles.length; i++) {
+    const entry = state.visibleRows[i];
+    if (entry && typeOf(entry) === "Image" && !state.thumbCache.has(entry.path)) thumbObserver.observe(tiles[i]);
   }
 }
-function wireRow(el, rows) {
-  el.addEventListener("click", (e) => {
-    const idx = Number(el.dataset.index);
-    const path = el.dataset.path;
-    if (e.shiftKey && state.lastClicked != null) {
-      const [a, b] = [Math.min(state.lastClicked, idx), Math.max(state.lastClicked, idx)];
-      if (!e.ctrlKey && !e.metaKey) state.selection.clear();
-      for (let i = a; i <= b; i++) state.selection.add(rows[i].path);
-    } else if (e.ctrlKey || e.metaKey) {
-      state.selection.has(path) ? state.selection.delete(path) : state.selection.add(path);
-      state.lastClicked = idx;
-    } else {
-      state.selection.clear();
-      state.selection.add(path);
-      state.lastClicked = idx;
-    }
-    renderContent(); renderStatus(); updateToolbarState();
+function queueThumb(el) {
+  thumbQueue.push(el);
+  pumpThumbs();
+}
+async function pumpThumbs() {
+  while (thumbInFlight < 4 && thumbQueue.length) {
+    const el = thumbQueue.shift();
+    const entry = state.visibleRows[Number(el.dataset.index)];
+    if (!entry || !el.isConnected) continue;
+    thumbInFlight++;
+    try {
+      const prev = await call("read_entry_preview", { path: state.archive.path, entry: entry.path, password: state.password });
+      if (prev?.dataUrl) {
+        state.thumbCache.set(entry.path, prev.dataUrl);
+        if (el.isConnected) el.querySelector(".grid-thumb").innerHTML = `<img src="${prev.dataUrl}" alt="">`;
+      }
+    } catch { /* keep icon thumb */ }
+    thumbInFlight--;
+  }
+}
+function updateSelectionClasses() {
+  $$("#file-tbody tr, #file-grid .grid-tile").forEach((el) => {
+    el.classList.toggle("selected", state.selection.has(el.dataset.path));
   });
-  el.addEventListener("dblclick", () => {
-    const entry = rows[Number(el.dataset.index)];
+}
+function selectRow(e, el) {
+  const idx = Number(el.dataset.index);
+  const path = el.dataset.path;
+  const rows = state.visibleRows;
+  if (e.shiftKey && state.lastClicked != null) {
+    const [a, b] = [Math.min(state.lastClicked, idx), Math.max(state.lastClicked, idx)];
+    if (!e.ctrlKey && !e.metaKey) state.selection.clear();
+    for (let i = a; i <= b; i++) state.selection.add(rows[i].path);
+  } else if (e.ctrlKey || e.metaKey) {
+    state.selection.has(path) ? state.selection.delete(path) : state.selection.add(path);
+    state.lastClicked = idx;
+  } else {
+    state.selection.clear();
+    state.selection.add(path);
+    state.lastClicked = idx;
+  }
+  updateSelectionClasses(); renderStatus(); updateToolbarState();
+}
+/* One delegated listener set for both views — no per-row wiring,
+   so thousands of rows cost nothing to attach. */
+function wireContentEvents() {
+  const rowOf = (e) => e.target.closest("[data-path]");
+  const onClick = (e) => { const el = rowOf(e); if (el) selectRow(e, el); };
+  const onDbl = (e) => {
+    const el = rowOf(e); if (!el) return;
+    const entry = state.visibleRows[Number(el.dataset.index)];
+    if (!entry) return;
     if (entry.is_dir) navigateTo(entry.path, true);
     else openEntry(entry);
-  });
-  el.addEventListener("contextmenu", (e) => {
+  };
+  const onCtx = (e) => {
+    const el = rowOf(e); if (!el) return;
     e.preventDefault();
     const path = el.dataset.path;
-    if (!state.selection.has(path)) { state.selection.clear(); state.selection.add(path); renderContent(); renderStatus(); }
+    if (!state.selection.has(path)) { state.selection.clear(); state.selection.add(path); updateSelectionClasses(); renderStatus(); updateToolbarState(); }
     showContextMenu(e.clientX, e.clientY);
-  });
-  /* Drag-out: full OS drag-out needs a Tauri drag plugin. Best effort here:
-     prepare the temp file via the shell, then set a DownloadURL payload.
-     On Windows/Linux the shell plugin (when added) can start a native drag
-     from the returned tempPath — see README "Known limitations". */
-  el.addEventListener("dragstart", async (e) => {
-    const entry = rows[Number(el.dataset.index)];
-    if (entry.is_dir) return;
+  };
+  const onDrag = async (e) => {
+    const el = rowOf(e); if (!el) return;
+    const entry = state.visibleRows[Number(el.dataset.index)];
+    if (!entry || entry.is_dir) return;
     try {
-      const tempPath = await call("prepare_drag_out", { path: state.archive.path, entry: entry.path, password: state.password },
-        () => "/tmp/archiver-drag/" + displayName(entry));
+      const tempPath = await call("prepare_drag_out", { path: state.archive.path, entry: entry.path, password: state.password });
       e.dataTransfer.setData("DownloadURL", `application/octet-stream:${displayName(entry)}:file://${tempPath}`);
       e.dataTransfer.setData("text/plain", tempPath);
       e.dataTransfer.effectAllowed = "copy";
     } catch { /* drag-out unavailable; ignore */ }
-  });
+  };
+  for (const root of [$("#file-tbody"), $("#file-grid")]) {
+    root.addEventListener("click", onClick);
+    root.addEventListener("dblclick", onDbl);
+    root.addEventListener("contextmenu", onCtx);
+    root.addEventListener("dragstart", onDrag);
+  }
+  $("#table-wrap").addEventListener("scroll", () => maybeAppendOnScroll($("#table-wrap")));
+  $("#grid-wrap").addEventListener("scroll", () => maybeAppendOnScroll($("#grid-wrap")));
 }
 function renderStatus() {
   const a = state.archive;
   if (!a) { $("#status-main").textContent = "Ready — open or create an archive"; $("#status-selected").textContent = ""; $("#status-format").textContent = ""; return; }
-  const fileCount = a.entries.filter((e) => !e.is_dir).length;
+  const fileCount = state.index ? state.index.fileCount : a.entries.filter((e) => !e.is_dir).length;
   $("#status-main").textContent = `${fileCount} file${fileCount === 1 ? "" : "s"} · ${fmtSize(a.total_size)} → ${fmtSize(a.total_packed)} packed`;
-  const sel = Array.from(state.selection);
-  if (sel.length) {
-    const files = visibleFilesRecursive(sel);
+  if (state.selection.size) {
     let bytes = 0;
-    for (const e of a.entries) if (files.includes(e.path)) bytes += e.size || 0;
-    $("#status-selected").textContent = `${sel.length} selected · ${fmtSize(bytes)}`;
+    for (const p of state.selection) {
+      const f = state.index?.folders.get(p);
+      if (f) bytes += f.size || 0;
+      else bytes += state.index?.byPath.get(p)?.size || 0;
+    }
+    $("#status-selected").textContent = `${state.selection.size} selected · ${fmtSize(bytes)}`;
   } else $("#status-selected").textContent = "";
   $("#status-format").textContent = a.format || "";
   $("#lowspace-pill").style.display = state.settings.lowSpace ? "" : "none";
@@ -646,13 +692,15 @@ function goBack() {
 /* ---------------- Archive open/close ---------------- */
 async function openArchive(path, password) {
   try {
-    let info = await call("open_archive", { path, password: password || "" }, () => demoArchiveInfo(path));
+    let info = await call("open_archive", { path, password: password || "" });
     if (info?.needsPassword && !password) {
       const pw = await passwordPrompt("Password needed", `"${baseName(path)}" is password-protected.`);
       if (pw === null) return;
       return openArchive(path, pw);
     }
     state.archive = { ...info, path: info.path || path, name: baseName(info.path || path) };
+    state.index = buildFolderIndex(state.archive.entries || []);
+    state.thumbCache.clear();
     state.password = password || "";
     state.cwd = ""; state.backStack = []; state.selection.clear(); state.filter = "";
     $("#filter-input").value = "";
@@ -671,21 +719,23 @@ async function openArchive(path, password) {
 }
 async function pickAndOpen() {
   try {
-    const files = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Users\\Carl\\Backups\\game-backup.zip"]);
+    const files = await call("pick_files", { multiple: false, directory: false });
     if (files?.length) openArchive(files[0]);
   } catch (e) { errorDialog("Open failed", String(e?.message || e)); }
 }
 function closeArchive() {
-  state.archive = null; state.password = ""; state.cwd = ""; state.backStack = []; state.selection.clear();
+  state.archive = null; state.index = null; state.thumbCache.clear();
+  state.password = ""; state.cwd = ""; state.backStack = []; state.selection.clear();
   render();
 }
 async function openEntry(entry) {
   if (isArchivePath(entry.path)) { // nested archive
     try {
-      const res = await call("open_nested", { path: state.archive.path, entry: entry.path, password: state.password },
-        () => ({ tempPath: "/tmp/archiver-nested/" + displayName(entry), info: demoArchiveInfo(displayName(entry)) }));
+      const res = await call("open_nested", { path: state.archive.path, entry: entry.path, password: state.password });
       const info = res.info || res;
       state.archive = { ...info, path: res.tempPath || info.path, name: displayName(entry) };
+      state.index = buildFolderIndex(state.archive.entries || []);
+      state.thumbCache.clear();
       state.cwd = ""; state.backStack = []; state.selection.clear();
       render();
       toast(`Opened nested archive ${displayName(entry)}`, "info");
@@ -696,13 +746,13 @@ async function openEntry(entry) {
 }
 async function refreshRecentsFavorites() {
   try {
-    state.recents = await call("get_recents", {}, () => DEMO_RECENTS.map((r) => ({ ...r })));
-    state.favorites = await call("get_favorites", {}, () => DEMO_FAVORITES.map((f) => ({ ...f })));
+    state.recents = await call("get_recents", {});
+    state.favorites = await call("get_favorites", {});
   } catch { /* keep current */ }
 }
 async function refreshStats() {
   try {
-    state.stats = await call("stats", {}, () => ({ spaceSavedBytes: 1288490188, archivesCreated: 14, filesExtracted: 326 }));
+    state.stats = await call("stats", {});
   } catch { state.stats = null; }
 }
 
@@ -739,11 +789,7 @@ function renderJobs() {
 async function jobControl(action, jobId) {
   const job = state.jobs.get(jobId);
   try {
-    await call("job_" + action, { jobId }, () => {
-      const dj = state.jobs.get(jobId);
-      if (dj) { if (action === "pause") dj.paused = true; if (action === "resume") dj.paused = false;
-        if (action === "cancel") { clearInterval(dj.timer); emitDemo("job-done", { jobId, report: { ok: false, cancelled: true } }); } }
-    });
+    await call("job_" + action, { jobId });
     if (job) job.state = action === "pause" ? "paused" : action === "resume" ? "running" : job.state;
     renderJobs();
   } catch (e) { toast("Job control failed: " + (e?.message || e), "error"); }
@@ -777,7 +823,7 @@ function showJobReport(job, report) {
 }
 async function handleJobConflict(p) {
   const decision = await openConflictDialog(p);
-  try { await call("conflict_decide", { jobId: p.jobId, decision: decision.decision, applyAll: decision.applyAll }, () => {}); }
+  try { await call("conflict_decide", { jobId: p.jobId, decision: decision.decision, applyAll: decision.applyAll }); }
   catch (e) { toast("Could not send conflict decision", "error"); }
 }
 
@@ -972,7 +1018,7 @@ function openExtractDialog(opts) {
       });
       wirePills("#ex-scope"); wirePills("#ex-conflict");
       card.querySelector("#ex-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => ["C:\\Users\\Carl\\Desktop"]);
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) card.querySelector("#ex-dest").value = picked[0];
       };
       const syncRows = () => {
@@ -986,6 +1032,42 @@ function openExtractDialog(opts) {
     },
   });
 }
+/* Explorer right-click "Extract here / to folder via ZipRAR":
+   open each archive (password prompt included), then extract with
+   the saved conflict policy so overwrite prompts match the GUI. */
+const explorerExtractQueue = [];
+let explorerExtractBusy = false;
+function queueExplorerExtract(paths, mode) {
+  for (const p of paths) explorerExtractQueue.push({ path: p, mode });
+  pumpExplorerExtract();
+}
+async function pumpExplorerExtract() {
+  if (explorerExtractBusy) return;
+  explorerExtractBusy = true;
+  while (explorerExtractQueue.length) {
+    const { path, mode } = explorerExtractQueue.shift();
+    await openArchive(path);
+    if (!state.archive || state.archive.path !== path) continue; // cancelled password / open failed
+    const parent = dirName(path);
+    const sep = path.includes("\\") ? "\\" : "/";
+    const dest = mode === "folder" ? parent + sep + baseName(path).replace(/\.[^.]+$/, "") : parent;
+    const s = state.settings;
+    await startExtract({ dest, selection: [], conflict: s.conflict || "ask", smart: s.smartExtract,
+      lowSpace: s.lowSpace, keepZip: s.keepZip, deleteSource: false, rescue: false });
+    await waitForExtractJob();
+  }
+  explorerExtractBusy = false;
+}
+function waitForExtractJob() {
+  return new Promise((resolve) => {
+    const check = () => {
+      const running = Array.from(state.jobs.values()).some((j) => j.kind === "extract" && (j.state === "running" || j.state === "paused"));
+      if (running) setTimeout(check, 300);
+      else resolve();
+    };
+    setTimeout(check, 300);
+  });
+}
 async function startExtract(o) {
   const label = `Extracting ${state.archive.name}`;
   try {
@@ -993,14 +1075,9 @@ async function startExtract(o) {
       path: state.archive.path, dest: o.dest, selection: o.selection, password: state.password,
       conflict: o.conflict, smart: o.smart, lowSpace: o.lowSpace, keepZip: o.keepZip,
       deleteSource: o.deleteSource, rescue: o.rescue,
-    }, () => demoStartJob("extract", label, state.archive.total_size, state.archive.entries.filter((e) => !e.is_dir).length,
-      { ok: true, extracted: state.archive.entries.filter((e) => !e.is_dir).length, destination: o.dest, lowSpaceUsed: o.lowSpace }));
+    });
     trackJob(jobId, "extract", label);
     openProgressDialog(jobId);
-    // Demo: show one conflict so Carl can preview the conflict card.
-    if (IS_DEMO && o.conflict === "ask") {
-      setTimeout(() => handleJobConflict({ jobId, file: o.dest + "/config.json", existingSize: 3980, existingModified: "2026-12-01T09:00:00", newSize: 4210, newModified: "2026-12-10T20:00:00" }), 1800);
-    }
   } catch (e) { errorDialog("Extraction could not start", String(e?.message || e)); }
 }
 
@@ -1008,7 +1085,7 @@ async function startExtract(o) {
 async function refreshRarStatus(el) {
   if (!el) return;
   try {
-    const st = await call("rar_tool_status", {}, () => ({ found: true, path: "C:\\Program Files\\WinRAR\\Rar.exe", version: "7.01", customPath: "" }));
+    const st = await call("rar_tool_status", {});
     el.textContent = st.found
       ? `Found Rar${st.version ? " " + st.version : ""} at ${st.path}.`
       : "Rar was not found on this PC yet — you will be asked to locate it.";
@@ -1022,12 +1099,12 @@ async function refreshRarStatus(el) {
 function installRarNow() {
   return new Promise(async (resolve) => {
     try {
-      const jobId = await call("install_rar", {}, () => demoStartJob("rar-install", "Installing RARLAB Rar", 3800000, 1, { ok: true, rarInstalled: true }));
+      const jobId = await call("install_rar", {});
       const job = trackJob(jobId, "rar-install", "Installing RARLAB Rar");
       job.onDone = async (r) => {
         let ok = !!r?.rarInstalled;
         if (!ok) {
-          try { const st = await call("rar_tool_status", {}, () => ({ found: true, path: "C:\\Program Files\\WinRAR\\Rar.exe", version: "7.01", customPath: "" })); ok = !!st?.found; } catch { /* keep false */ }
+          try { const st = await call("rar_tool_status", {}); ok = !!st?.found; } catch { /* keep false */ }
         }
         if (ok) toast("RARLAB Rar installed — RAR creation is ready", "ok");
         else toast("Rar was not installed. ZIP and 7z creation still work; you can install Rar later from rarlab.com.", "error");
@@ -1047,7 +1124,7 @@ function installRarNow() {
 function ensureRarTool(onUseZip) {
   return new Promise(async (resolve) => {
     let st = null;
-    try { st = await call("rar_tool_status", {}, () => ({ found: true, path: "C:\\Program Files\\WinRAR\\Rar.exe", version: "7.01", customPath: "" })); } catch { st = null; }
+    try { st = await call("rar_tool_status", {}); } catch { st = null; }
     if (st?.found) { resolve(true); return; }
     let decided = false;
     Dialog.open({
@@ -1064,10 +1141,10 @@ function ensureRarTool(onUseZip) {
             resolve(ok);
           } },
         { label: "Locate rar.exe…", kind: "soft", action: async (c) => {
-            const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Program Files\\WinRAR\\Rar.exe"]);
+            const picked = await call("pick_files", { multiple: false, directory: false });
             if (!picked?.length) return;
             try {
-              const st2 = await call("set_rar_tool_path", { path: picked[0] }, () => ({ found: true, path: picked[0], version: "7.01", customPath: picked[0] }));
+              const st2 = await call("set_rar_tool_path", { path: picked[0] });
               if (st2?.found) { decided = true; toast(`Rar found: ${st2.path}`, "ok"); resolve(true); c(); }
               else toast("That file does not look like Rar. Pick Rar.exe from the WinRAR folder.", "error");
             } catch (e) { toast(String(e?.message || e), "error"); }
@@ -1202,8 +1279,7 @@ function openCreateDialog(prefillSources) {
             // Self-extracting .exe: create_sfx returns {out, bytes} directly (no job).
             toast(`Building self-extracting ${baseName(out)}…`, "info");
             try {
-              const r = await call("create_sfx", { sources, out, level, password: pw },
-                () => new Promise((res) => setTimeout(() => res({ out, bytes: 24817344 }), 1200)));
+              const r = await call("create_sfx", { sources, out, level, password: pw });
               infoDialog("Self-extracting archive ready",
                 `<p><strong>${esc(baseName(r.out || out))}</strong> is ready (${fmtSize(r.bytes)}).</p>
                  <p>Send this one file to anyone on Windows — double-clicking it unpacks the contents, no archiver needed.${pw ? " They will be asked for the password you set." : ""}</p>
@@ -1221,7 +1297,7 @@ function openCreateDialog(prefillSources) {
               solid: rarSolid,
               recoveryRecord: rarRecovery,
               encryptHeaders: rarHeaders,
-            }, () => demoStartJob("create", label, 24000000, 18, { ok: true, created: out, verified: true }));
+            });
             trackJob(jobId, "create", label);
             openProgressDialog(jobId);
           } catch (e) { errorDialog("Could not create archive", String(e?.message || e)); }
@@ -1247,11 +1323,11 @@ function openCreateDialog(prefillSources) {
         }
       });
       card.querySelector("#cr-add-files").onclick = async () => {
-        const picked = await call("pick_files", { multiple: true, directory: false }, () => ["C:\\Users\\Carl\\Desktop\\notes.txt", "C:\\Users\\Carl\\Desktop\\photo.jpg"]);
+        const picked = await call("pick_files", { multiple: true, directory: false });
         if (picked?.length) { sources.push(...picked); renderSources(card); syncName(card); card.querySelector("#cr-out-preview").textContent = card.querySelector("#cr-out").value; }
       };
       card.querySelector("#cr-add-folder").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => ["C:\\Users\\Carl\\Games\\Starfall"]);
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) { sources.push(...picked); renderSources(card); syncName(card); card.querySelector("#cr-out-preview").textContent = card.querySelector("#cr-out").value; }
       };
     },
@@ -1262,18 +1338,12 @@ function openCreateDialog(prefillSources) {
 async function openPreviewDialog(entry) {
   let prev;
   try {
-    prev = await call("read_entry_preview", { path: state.archive.path, entry: entry.path, password: state.password }, () => {
-      const t = typeOf(entry);
-      if (t === "Image") return { kind: "image", dataUrl: demoImageDataUrl(displayName(entry)) };
-      if (t === "Text" || t === "JSON") return { kind: "text", text: demoTextFor(entry) };
-      if (t === "Video" || t === "Audio") return { kind: "media", tempPath: "/tmp/archiver-preview/" + displayName(entry) };
-      return { kind: "binary" };
-    });
+    prev = await call("read_entry_preview", { path: state.archive.path, entry: entry.path, password: state.password });
   } catch (e) { errorDialog("Could not preview file", String(e?.message || e)); return; }
   let body = "";
   if (prev.kind === "text") body = `<div class="preview-text">${esc(prev.text || "")}</div>`;
   else if (prev.kind === "image") body = `<img class="preview-img" src="${prev.dataUrl}" alt="${esc(displayName(entry))}">`;
-  else if (prev.kind === "media") body = `<div class="info-box">${iconSvg("i-media")}<span>Media preview plays from a temporary copy${prev.tempPath ? ` (<span class="mono">${esc(prev.tempPath)}</span>)` : ""}. Use <strong>Extract</strong> to keep a permanent copy.</span></div>${IS_DEMO ? `<p class="muted">In demo mode there is no real media to play.</p>` : `<video class="preview-media" controls src="file://${esc(prev.tempPath || "")}"></video>`}`;
+  else if (prev.kind === "media") body = `<div class="info-box">${iconSvg("i-media")}<span>Media preview plays from a temporary copy${prev.tempPath ? ` (<span class="mono">${esc(prev.tempPath)}</span>)` : ""}. Use <strong>Extract</strong> to keep a permanent copy.</span></div><video class="preview-media" controls src="file://${esc(prev.tempPath || "")}"></video>`;
   else body = `<p>This is a binary file, so there is no readable preview.</p><table class="kv"><tr><td>Name</td><td>${esc(displayName(entry))}</td></tr><tr><td>Size</td><td>${fmtSize(entry.size)}</td></tr><tr><td>Type</td><td>${esc(typeOf(entry))}</td></tr><tr><td>Method</td><td>${esc(entry.method || "—")}</td></tr></table>`;
   Dialog.open({
     title: displayName(entry), icon: iconFor(entry), width: "wide", body,
@@ -1283,23 +1353,15 @@ async function openPreviewDialog(entry) {
     ],
   });
 }
-function demoTextFor(entry) {
-  if (entry.path.endsWith("config.json")) return JSON.stringify({ resolution: "1920x1080", quality: "high", subtitles: true, volume: 0.8 }, null, 2);
-  if (entry.path.endsWith("readme.txt")) return "Starfall — backup notes\n\nThis archive holds saves, textures and config.\nRestore with Game Pack, or extract everything and copy the saves folder back.";
-  return "Patch notes\n\n- Fixed crash on level 1 boss\n- Balanced hero damage\n- New texture atlas";
-}
-function demoImageDataUrl(label) {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='480' height='300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#2564cf'/><stop offset='1' stop-color='#7b3fe4'/></linearGradient></defs><rect width='480' height='300' fill='url(#g)'/><circle cx='380' cy='70' r='34' fill='#ffd75e'/><path d='M0 230 L140 130 L260 210 L360 140 L480 220 L480 300 L0 300 Z' fill='#123a6e'/><text x='20' y='282' font-family='sans-serif' font-size='15' fill='#ffffff'>${esc(label)} (demo preview)</text></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-}
+
+
 
 /* ---------------- Test / Info / Delete ---------------- */
 async function testArchive() {
   if (!state.archive) return;
   toast("Testing archive…", "info");
   try {
-    const r = await call("test_archive", { path: state.archive.path, password: state.password },
-      () => ({ ok: true, entriesTested: state.archive.entries.filter((e) => !e.is_dir).length, failures: [] }));
+    const r = await call("test_archive", { path: state.archive.path, password: state.password });
     if (r.ok) infoDialog("Test passed", `<p>All <strong>${r.entriesTested}</strong> files in <strong>${esc(state.archive.name)}</strong> read correctly. No damage found.</p>`, "i-check");
     else Dialog.open({
       title: "Test found problems", icon: "i-warn", iconKind: "danger", width: "wide",
@@ -1349,14 +1411,9 @@ async function deleteSelected() {
   });
   if (!ok) return;
   try {
-    await call("delete_entries", { path: state.archive.path, entries: files, password: state.password }, () => {
-      state.archive.entries = state.archive.entries.filter((e) => !files.includes(e.path));
-      state.archive.total_size = state.archive.entries.reduce((a, e) => a + (e.size || 0), 0);
-      state.archive.total_packed = state.archive.entries.reduce((a, e) => a + (e.packed_size || 0), 0);
-      return { ok: true };
-    });
+    await call("delete_entries", { path: state.archive.path, entries: files, password: state.password });
     state.selection.clear();
-    if (!IS_DEMO) await openArchive(state.archive.path, state.password);
+    await openArchive(state.archive.path, state.password);
     render();
     toast("Entries deleted", "ok");
   } catch (e) { errorDialog("Delete failed", String(e?.message || e)); }
@@ -1393,8 +1450,7 @@ function openConvertDialog() {
           c();
           const label = `Converting to ${fmt.toUpperCase()}`;
           try {
-            const jobId = await call("convert_archive", { path: state.archive.path, outFormat: fmt, outPath, password: state.password },
-              () => demoStartJob("convert", label, state.archive.total_size, state.archive.entries.filter((e) => !e.is_dir).length, { ok: true, converted: outPath }));
+            const jobId = await call("convert_archive", { path: state.archive.path, outFormat: fmt, outPath, password: state.password });
             trackJob(jobId, "convert", label);
             openProgressDialog(jobId);
           } catch (e) { errorDialog("Convert failed", String(e?.message || e)); }
@@ -1407,7 +1463,7 @@ function openConvertDialog() {
       };
       $$("#cv-format .radio-pill", card).forEach((b) => b.onclick = () => { $$("#cv-format .radio-pill", card).forEach((x) => x.classList.remove("on")); b.classList.add("on"); sync(); });
       card.querySelector("#cv-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => ["C:\\Users\\Carl\\Desktop"]);
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) { const fmt = card.querySelector("#cv-format .on")?.dataset.f || "7z"; card.querySelector("#cv-out").value = picked[0] + "\\" + state.archive.name.replace(/\.[^.]+$/, "") + "." + fmt; }
       };
       sync();
@@ -1431,8 +1487,7 @@ function openRepairDialog() {
           const btn = card.querySelector(".btn.primary");
           btn.disabled = true; btn.textContent = "Repairing…";
           try {
-            const r = await call("repair_archive", { path: state.archive.path, outPath },
-              () => new Promise((res) => setTimeout(() => res({ recovered: 12, total: 13 }), 900)));
+            const r = await call("repair_archive", { path: state.archive.path, outPath });
             card.querySelector("#rp-result").innerHTML = `<div class="info-box">${iconSvg("i-check")}<span>Recovered <strong>${r.recovered} of ${r.total}</strong> files into <span class="mono">${esc(outPath)}</span>.</span></div>`;
             btn.textContent = "Repair again"; btn.disabled = false;
             toast("Repair finished", "ok", "Open repaired", () => { c(); openArchive(outPath); });
@@ -1441,7 +1496,7 @@ function openRepairDialog() {
     ],
     onOpen: (card) => {
       card.querySelector("#rp-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => ["C:\\Users\\Carl\\Desktop"]);
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) card.querySelector("#rp-out").value = picked[0] + "\\" + state.archive.name.replace(/\.[^.]+$/, "") + "-repaired.zip";
       };
     },
@@ -1453,7 +1508,7 @@ async function openCommentDialog() {
   if (!state.archive) { toast("Open an archive first", "info"); return; }
   let current = state.archive.comment || "";
   try {
-    const r = await call("get_comment", { path: state.archive.path }, () => ({ comment: current }));
+    const r = await call("get_comment", { path: state.archive.path });
     current = typeof r === "string" ? r : (r?.comment ?? current);
   } catch { /* fall back to loaded comment */ }
   Dialog.open({
@@ -1466,7 +1521,7 @@ async function openCommentDialog() {
       { label: "Save comment", kind: "primary", action: async (c, card) => {
           const comment = card.querySelector("#cm-text").value;
           try {
-            await call("set_comment", { path: state.archive.path, comment }, () => { state.archive.comment = comment; });
+            await call("set_comment", { path: state.archive.path, comment });
             state.archive.comment = comment;
             c(); toast("Comment saved", "ok");
           } catch (e) { errorDialog("Could not save comment", String(e?.message || e)); }
@@ -1491,14 +1546,8 @@ function openExportDialog() {
       { label: "Export", kind: "primary", action: async (c, card) => {
           const format = card.querySelector("#ex-format .on")?.dataset.f || "csv";
           try {
-            const content = await call("export_file_list", { path: state.archive.path, format }, () => demoExport(format));
-            await call("save_text_file", { suggestedName: state.archive.name.replace(/\.[^.]+$/, "") + "-files." + (format === "csv" ? "csv" : "txt"), content }, () => {
-              const blob = new Blob([content], { type: "text/plain" });
-              const a = document.createElement("a");
-              a.href = URL.createObjectURL(blob);
-              a.download = state.archive.name.replace(/\.[^.]+$/, "") + "-files." + (format === "csv" ? "csv" : "txt");
-              a.click(); URL.revokeObjectURL(a.href);
-            });
+            const content = await call("export_file_list", { path: state.archive.path, format });
+            await call("save_text_file", { suggestedName: state.archive.name.replace(/\.[^.]+$/, "") + "-files." + (format === "csv" ? "csv" : "txt"), content });
             c(); toast("File list exported", "ok");
           } catch (e) { errorDialog("Export failed", String(e?.message || e)); }
         } },
@@ -1506,11 +1555,7 @@ function openExportDialog() {
     onOpen: (card) => $$("#ex-format .radio-pill", card).forEach((b) => b.onclick = () => { $$("#ex-format .radio-pill", card).forEach((x) => x.classList.remove("on")); b.classList.add("on"); }),
   });
 }
-function demoExport(format) {
-  const rows = state.archive.entries.filter((e) => !e.is_dir);
-  if (format === "csv") return "path,size,packed,type,modified\n" + rows.map((e) => `${e.path},${e.size},${e.packed_size},${typeOf(e)},${e.modified}`).join("\n");
-  return rows.map((e) => `${e.path}  (${fmtSize(e.size)})`).join("\n");
-}
+
 
 /* ---------------- Checksum ---------------- */
 function openChecksumDialog() {
@@ -1545,7 +1590,7 @@ function openChecksumDialog() {
           const out = card.querySelector("#cs-result");
           out.innerHTML = `<p class="muted small">Computing…</p>`;
           try {
-            const hex = await call("checksum", { path, algo }, () => new Promise((res) => setTimeout(() => res(demoHash(algo, path)), 600)));
+            const hex = await call("checksum", { path, algo });
             out.innerHTML = `<div class="info-box">${iconSvg("i-hash")}<span><strong>${esc(algo.toUpperCase())}</strong><br><span class="mono">${esc(hex)}</span><br><button class="btn soft small" id="cs-copy" style="margin-top:6px">Copy</button></span></div>`;
             out.querySelector("#cs-copy").onclick = () => { navigator.clipboard?.writeText(hex); toast("Checksum copied", "ok"); };
           } catch (e) { out.innerHTML = `<div class="warn-box">${iconSvg("i-warn")}<span>${esc(String(e?.message || e))}</span></div>`; }
@@ -1554,34 +1599,23 @@ function openChecksumDialog() {
     onOpen: (card) => {
       $$("#cs-algo .radio-pill", card).forEach((b) => b.onclick = () => { $$("#cs-algo .radio-pill", card).forEach((x) => x.classList.remove("on")); b.classList.add("on"); });
       card.querySelector("#cs-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Users\\Carl\\Desktop\\setup.exe"]);
+        const picked = await call("pick_files", { multiple: false, directory: false });
         if (picked?.length) card.querySelector("#cs-path").value = picked[0];
       };
       card.querySelector("#cs-verify").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Users\\Carl\\Desktop\\checksums.sha256"]);
+        const picked = await call("pick_files", { multiple: false, directory: false });
         if (!picked?.length) return;
         const out = card.querySelector("#cs-verify-result");
         out.innerHTML = `<p class="muted small">Verifying…</p>`;
         try {
-          const results = await call("verify_checksum_file", { path: picked[0] }, () => new Promise((res) => setTimeout(() => res([
-            { file: "game-backup.zip", ok: true, expected: "9f2c…", actual: "9f2c…" },
-            { file: "setup.exe", ok: true, expected: "b41a…", actual: "b41a…" },
-            { file: "old-save.sav", ok: false, expected: "77d0…", actual: "c103…" },
-          ]), 700)));
+          const results = await call("verify_checksum_file", { path: picked[0] });
           out.innerHTML = `<div class="d-list">${results.map((r) => `<div class="d-list-item"><div class="li-title">${r.ok ? iconSvg("i-check", "sm") : iconSvg("i-warn", "sm")} ${esc(r.file)} <span class="tag ${r.ok ? "keeper" : "bad"}">${r.ok ? "Match" : "Mismatch"}</span></div>${r.ok ? "" : `<div class="li-sub">Expected <span class="mono">${esc(r.expected)}</span><br>Actual <span class="mono">${esc(r.actual)}</span></div>`}</div>`).join("")}</div>`;
         } catch (e) { errorDialog("Verification failed", String(e?.message || e)); }
       };
     },
   });
 }
-function demoHash(algo, seed) {
-  let h = 0;
-  for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const lens = { sha256: 64, sha1: 40, md5: 32, crc32: 8 };
-  let out = "";
-  while (out.length < (lens[algo] || 64)) { h = (h * 1103515245 + 12345) >>> 0; out += h.toString(16).padStart(8, "0"); }
-  return out.slice(0, lens[algo] || 64);
-}
+
 
 /* ---------------- Search in archives ---------------- */
 function openSearchDialog() {
@@ -1608,7 +1642,7 @@ function openSearchDialog() {
           const out = card.querySelector("#sr-results");
           out.innerHTML = `<p class="muted small">Searching…</p>`;
           try {
-            const hits = await call("search_archives", { query, scope, folder }, () => new Promise((res) => setTimeout(() => res(demoSearch(query)), 600)));
+            const hits = await call("search_archives", { query, scope, folder });
             if (!hits.length) { out.innerHTML = `<div class="info-box">${iconSvg("i-search")}<span>No matches for “${esc(query)}”.</span></div>`; return; }
             out.innerHTML = `<p class="small muted">${hits.length} match${hits.length === 1 ? "" : "es"}</p><div class="d-list">${hits.map((h, i) => `<div class="d-list-item"><div class="li-title">${iconSvg("i-file", "sm")} ${esc(h.entry)}</div><div class="li-sub">in ${esc(baseName(h.archive))} <button class="btn soft small" data-open-hit="${i}" style="margin-left:6px">Open archive</button></div></div>`).join("")}</div>`;
             $$("[data-open-hit]", out).forEach((b) => b.onclick = () => { c(); openArchive(hits[Number(b.dataset.openHit)].archive); });
@@ -1621,18 +1655,14 @@ function openSearchDialog() {
         card.querySelector("#sr-folder-row").hidden = b.dataset.s !== "folder";
       });
       card.querySelector("#sr-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => ["D:\\Archives"]);
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) card.querySelector("#sr-folder").value = picked[0];
       };
       card.querySelector("#sr-query").addEventListener("keydown", (e) => { if (e.key === "Enter") card.querySelector(".btn.primary").click(); });
     },
   });
 }
-function demoSearch(query) {
-  const q = query.toLowerCase();
-  return DEMO_ENTRIES.filter((e) => !e.is_dir && e.path.toLowerCase().includes(q))
-    .map((e) => ({ archive: "C:\\Users\\Carl\\Backups\\game-backup.zip", entry: e.path }));
-}
+
 
 /* ---------------- Benchmark ---------------- */
 async function openBenchmarkDialog() {
@@ -1642,7 +1672,7 @@ async function openBenchmarkDialog() {
     buttons: [{ label: "Close", kind: "soft" }],
   });
   try {
-    const r = await call("benchmark", {}, () => new Promise((res) => setTimeout(() => res({ compressMbps: 142, decompressMbps: 486 }), 1400)));
+    const r = await call("benchmark", {});
     if (entry.closed) return;
     entry.card.querySelector(".dialog-body").innerHTML = `
       <table class="kv">
@@ -1659,50 +1689,18 @@ async function openBenchmarkDialog() {
 
 /* ---------------- Dupe scan ---------------- */
 async function startDupeScan() {
-  const picked = await call("pick_files", { multiple: true, directory: true }, () => ["C:\\Users\\Carl\\Pictures", "D:\\Backups"]);
+  const picked = await call("pick_files", { multiple: true, directory: true });
   if (!picked?.length) return;
   const label = "Scanning for duplicates";
   try {
-    const jobId = await call("dupe_scan", { paths: picked }, () => demoStartJob("dupe", label, 90000000, 240, demoDupeReport()));
+    const jobId = await call("dupe_scan", { paths: picked });
     trackJob(jobId, "dupe", label);
     openProgressDialog(jobId);
   } catch (e) { errorDialog("Dupe scan could not start", String(e?.message || e)); }
 }
-function demoDupeReport() {
-  return {
-    ok: true,
-    groups: [
-      { name: "photo.jpg", hash: "9f2c41aa", keeper: "C:\\Users\\Carl\\Pictures\\photo.jpg", cleanName: "photo.jpg",
-        files: [
-          { path: "C:\\Users\\Carl\\Pictures\\photo.jpg", size: 3422100, modified: "2026-12-06T09:12:00" },
-          { path: "C:\\Users\\Carl\\Pictures\\photo (1).jpg", size: 3422100, modified: "2026-12-06T09:12:00" },
-          { path: "D:\\Backups\\photo.jpg", size: 3422100, modified: "2026-12-06T09:12:00" },
-        ] },
-      { name: "slot1.sav", hash: "77d0be19", keeper: "C:\\Users\\Carl\\Games\\Starfall\\saves\\slot1.sav", cleanName: "slot1.sav",
-        files: [
-          { path: "C:\\Users\\Carl\\Games\\Starfall\\saves\\slot1.sav", size: 482310, modified: "2026-12-10T21:14:00" },
-          { path: "D:\\Backups\\slot1 (copy).sav", size: 482310, modified: "2026-12-10T21:14:00" },
-        ] },
-    ],
-    sameNameDifferent: [
-      { name: "config.json", files: [
-        { path: "C:\\Users\\Carl\\Games\\Starfall\\config.json", size: 4210, modified: "2026-12-10T20:00:00" },
-        { path: "D:\\Backups\\config.json", size: 3980, modified: "2026-12-01T09:00:00" },
-      ] },
-    ],
-    sameContentDifferentName: [
-      { hash: "b41a09c2", files: [
-        { path: "C:\\Users\\Carl\\Pictures\\beach.png", size: 1204000, modified: "2026-11-20T08:00:00" },
-        { path: "D:\\Backups\\IMG_2041.png", size: 1204000, modified: "2026-11-20T08:00:00" },
-      ] },
-    ],
-    similarPhotos: [
-      { a: "C:\\Users\\Carl\\Pictures\\sunset-a.jpg", b: "C:\\Users\\Carl\\Pictures\\sunset-b.jpg", similarity: 0.94 },
-    ],
-  };
-}
+
 function openDupeDialog(report) {
-  const r = report || demoDupeReport();
+  const r = report || {};
   const groups = r.groups || [];
   const reclaim = groups.reduce((acc, g) => acc + (g.files.length - 1) * (g.files[0]?.size || 0), 0);
   const groupHtml = groups.length ? groups.map((g) => `
@@ -1732,8 +1730,13 @@ function openDupeDialog(report) {
       { label: "Remove extra copies", kind: "destructive", action: async (c) => {
           const ok = await confirmDialog({ title: "Remove extra copies?", body: `Only files marked <strong>Remove</strong> above (same name AND same content) will be deleted. Keepers, same-name-different files, and similar photos are untouched.`, confirmLabel: "Remove them", destructive: true });
           if (!ok) return;
-          c();
-          toast(IS_DEMO ? "Demo mode: nothing was actually deleted" : "Extra copies removed", "ok");
+          const removePaths = groups.flatMap((g) => g.files.filter((f) => f.path !== g.keeper).map((f) => f.path));
+          try {
+            const res = await call("dupe_delete", { paths: removePaths });
+            c();
+            if (res?.failed?.length) toast(`Removed ${res.deleted}; ${res.failed.length} could not be removed`, "error");
+            else toast("Extra copies removed", "ok");
+          } catch (e) { errorDialog("Remove failed", String(e?.message || e)); }
         } },
     ],
   });
@@ -1784,8 +1787,7 @@ function openGamePackDialog() {
             c();
             const label = `Packing ${baseName(gameDir)}`;
             try {
-              const jobId = await call("game_pack_create", { gameDir, saveDirs, out, level: Number(card.querySelector("#gp-level").value), password: card.querySelector("#gp-pw").value },
-                () => demoStartJob("gamepack", label, 45000000, 120, { ok: true, pack: out, savesIncluded: saveDirs.length }));
+              const jobId = await call("game_pack_create", { gameDir, saveDirs, out, level: Number(card.querySelector("#gp-level").value), password: card.querySelector("#gp-pw").value });
               trackJob(jobId, "gamepack", label);
               openProgressDialog(jobId);
             } catch (e) { errorDialog("Game Pack failed", String(e?.message || e)); }
@@ -1799,8 +1801,7 @@ function openGamePackDialog() {
             c();
             const label = `Restoring ${baseName(pack)}`;
             try {
-              const jobId = await call("game_pack_restore", { pack, gameDir, saveRoot },
-                () => demoStartJob("gamepack", label, 45000000, 120, { ok: true, restored: pack }));
+              const jobId = await call("game_pack_restore", { pack, gameDir, saveRoot });
               trackJob(jobId, "gamepack", label);
               openProgressDialog(jobId);
             } catch (e) { errorDialog("Restore failed", String(e?.message || e)); }
@@ -1823,21 +1824,21 @@ function openGamePackDialog() {
         $$(".tab-page", card).forEach((p) => p.classList.toggle("on", p.dataset.page === b.dataset.tab));
         card.querySelector('[data-btn-id="gp-go"]').textContent = b.dataset.tab === "create" ? "Create pack" : "Restore pack";
       });
-      const pickInto = (inputSel, directory, demo) => async () => {
-        const picked = await call("pick_files", { multiple: false, directory }, () => [demo]);
+      const pickInto = (inputSel, directory) => async () => {
+        const picked = await call("pick_files", { multiple: false, directory });
         if (picked?.length) card.querySelector(inputSel).value = picked[0];
         return picked;
       };
       card.querySelector("#gp-game-browse").onclick = async () => {
-        const picked = await pickInto("#gp-game", true, "C:\\Users\\Carl\\Games\\Starfall")();
+        const picked = await pickInto("#gp-game", true)();
         if (picked?.length) card.querySelector("#gp-out").value = `C:\\Users\\Carl\\Backups\\${baseName(picked[0])}-pack_${todayStamp()}.7z`;
       };
       card.querySelector("#gp-save-add").onclick = async () => {
-        const picked = await call("pick_files", { multiple: true, directory: true }, () => ["C:\\Users\\Carl\\Documents\\Starfall\\saves"]);
+        const picked = await call("pick_files", { multiple: true, directory: true });
         if (picked?.length) { saveDirs.push(...picked); renderSaves(); }
       };
-      card.querySelector("#gp-pack-browse").onclick = pickInto("#gp-pack", false, "C:\\Users\\Carl\\Backups\\Starfall-pack_2026-12-13.7z");
-      card.querySelector("#gp-rg-browse").onclick = pickInto("#gp-restore-game", true, "C:\\Users\\Carl\\Games\\Starfall");
+      card.querySelector("#gp-pack-browse").onclick = pickInto("#gp-pack", false);
+      card.querySelector("#gp-rg-browse").onclick = pickInto("#gp-restore-game", true);
       card.querySelector("#gp-rs-browse").onclick = pickInto("#gp-restore-saves", true, "C:\\Users\\Carl\\Documents\\Starfall");
     },
   });
@@ -1849,11 +1850,11 @@ async function openPhoneDialog() {
   const entry = Dialog.open({
     title: "Send to phone", icon: "i-phone",
     body: `<p>Starting a small local server on this computer…</p>`,
-    buttons: [{ label: "Stop & close", kind: "destructive", action: async (c) => { try { await call("send_to_phone_stop", {}, () => {}); } catch {} c(); } }],
-    onClose: () => { call("send_to_phone_stop", {}, () => {}).catch(() => {}); },
+    buttons: [{ label: "Stop & close", kind: "destructive", action: async (c) => { try { await call("send_to_phone_stop", {}); } catch {} c(); } }],
+    onClose: () => { call("send_to_phone_stop", {}).catch(() => {}); },
   });
   try {
-    const r = await call("send_to_phone_start", { paths }, () => new Promise((res) => setTimeout(() => res({ url: "http://192.168.1.42:8321/a7f3", qrSvg: demoQrSvg() }), 700)));
+    const r = await call("send_to_phone_start", { paths });
     if (entry.closed) return;
     entry.card.querySelector(".dialog-body").innerHTML = `
       <div class="qr-box">
@@ -1866,26 +1867,13 @@ async function openPhoneDialog() {
     if (!entry.closed) entry.card.querySelector(".dialog-body").innerHTML = `<div class="warn-box">${iconSvg("i-warn")}<span>${esc(String(e?.message || e))}</span></div>`;
   }
 }
-function demoQrSvg() {
-  // Decorative demo QR-like pattern (real QR comes from the shell).
-  let cells = "";
-  let seed = 42;
-  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
-    const corner = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
-    const on = corner ? ((x % 6 === 0 || y % 6 === 0 || (x > 1 && x < 5 && y > 1 && y < 5)) && !(x === 6 || y === 6)) : rnd() > 0.52;
-    if (on) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
-  }
-  return `<svg viewBox="0 0 21 21" fill="#111" aria-label="Demo QR code">${cells}</svg>`;
-}
+
 
 /* ---------------- Backup scheduler ---------------- */
 async function openSchedulerDialog() {
   let schedules = [];
   try {
-    schedules = await call("schedules_list", {}, () => [
-      { id: "s1", name: "Starfall saves — nightly", folder: "C:\\Users\\Carl\\Games\\Starfall\\saves", out: "D:\\Backups\\starfall-saves.7z", cron: "0 21 * * *" },
-    ]);
+    schedules = await call("schedules_list", {});
   } catch { schedules = []; }
   const renderList = (card) => {
     card.querySelector("#sc-list").innerHTML = schedules.length
@@ -1895,7 +1883,7 @@ async function openSchedulerDialog() {
       const ok = await confirmDialog({ title: "Remove this schedule?", body: "The backup will no longer run automatically. Existing archives stay.", confirmLabel: "Remove", destructive: true });
       if (!ok) return;
       try {
-        await call("schedule_remove", { id: b.dataset.del }, () => { schedules = schedules.filter((s) => s.id !== b.dataset.del); });
+        await call("schedule_remove", { id: b.dataset.del });
         schedules = schedules.filter((s) => s.id !== b.dataset.del);
         renderList(card); toast("Schedule removed", "ok");
       } catch (e) { errorDialog("Could not remove schedule", String(e?.message || e)); }
@@ -1926,7 +1914,7 @@ async function openSchedulerDialog() {
           const cron = card.querySelector("#sc-when .on")?.dataset.cron || "0 21 * * *";
           if (!name || !folder || !out) { toast("Fill in name, folder, and output", "error"); return; }
           try {
-            const created = await call("schedule_create", { name, folder, out, cron }, () => ({ id: "s" + Date.now(), name, folder, out, cron }));
+            const created = await call("schedule_create", { name, folder, out, cron });
             schedules.push(created?.id ? created : { id: "s" + Date.now(), name, folder, out, cron });
             renderList(card);
             card.querySelector("#sc-name").value = ""; card.querySelector("#sc-folder").value = ""; card.querySelector("#sc-out").value = "";
@@ -1938,7 +1926,7 @@ async function openSchedulerDialog() {
       renderList(card);
       $$("#sc-when .radio-pill", card).forEach((b) => b.onclick = () => { $$("#sc-when .radio-pill", card).forEach((x) => x.classList.remove("on")); b.classList.add("on"); });
       card.querySelector("#sc-folder-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => ["C:\\Users\\Carl\\Documents"]);
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) { card.querySelector("#sc-folder").value = picked[0]; card.querySelector("#sc-out").value = `D:\\Backups\\${baseName(picked[0])}-backup.7z`; }
       };
     },
@@ -1949,13 +1937,13 @@ async function openSchedulerDialog() {
 async function mountAsFolder() {
   if (!state.archive) { toast("Open an archive first", "info"); return; }
   try {
-    const r = await call("mount_folder", { path: state.archive.path, password: state.password }, () => ({ mountPath: "C:\\Users\\Carl\\AppData\\Local\\Temp\\archiver-mount\\game-backup" }));
+    const r = await call("mount_folder", { path: state.archive.path, password: state.password });
     Dialog.open({
       title: "Opened as a folder", icon: "i-folder",
       body: `<p><strong>${esc(state.archive.name)}</strong> is available as a temporary folder. Files you open from there are copies — changes are not written back into the archive.</p><p class="mono">${esc(r.mountPath)}</p>`,
       buttons: [
         { label: "Close", kind: "soft" },
-        { label: "Open in Explorer", kind: "primary", action: async (c) => { try { await call("reveal_path", { path: r.mountPath }, () => toast("Demo mode: Explorer would open here", "info")); } catch (e) { toast(String(e?.message || e), "error"); } c(); } },
+        { label: "Open in Explorer", kind: "primary", action: async (c) => { try { await call("reveal_path", { path: r.mountPath }); } catch (e) { toast(String(e?.message || e), "error"); } c(); } },
       ],
     });
   } catch (e) { errorDialog("Could not open as folder", String(e?.message || e)); }
@@ -1965,7 +1953,7 @@ async function defenderScan() {
   if (!path) { toast("Open an archive first", "info"); return; }
   toast("Scanning with antivirus…", "info");
   try {
-    const r = await call("defender_scan", { path }, () => new Promise((res) => setTimeout(() => res({ ok: true, message: "No threats found." }), 1000)));
+    const r = await call("defender_scan", { path });
     if (r.ok) infoDialog("Scan clean", `<p>${esc(r.message || "No threats found.")}</p><p class="small muted">Scanned <span class="mono">${esc(path)}</span> with Windows Defender / ClamAV.</p>`, "i-shield");
     else errorDialog("Scan found a problem", r.message || "The antivirus reported a threat in this archive.");
   } catch (e) { errorDialog("Scan failed", String(e?.message || e)); }
@@ -2035,8 +2023,8 @@ function openSettingsDialog() {
           </div></div>
       </div>
       <div class="tab-page" data-page="integration">
-        ${sw("st-ctxmenu", "Explorer context menu", "Add “Extract with Archiver” and “Add to archive” to the right-click menu.", s.contextMenu)}
-        ${sw("st-assoc", "Open archives with Archiver", "Make Archiver the default app for .zip, .7z, .rar and friends.", s.fileAssociations)}
+        ${sw("st-ctxmenu", "Explorer context menu", "Add “Extract here via ZipRAR”, “Extract to folder via ZipRAR” and “Add to archive via ZipRAR” to the right-click menu.", s.contextMenu)}
+        ${sw("st-assoc", "Open archives with ZipRAR", "Offer ZipRAR as an app for .zip, .7z, .rar and friends.", s.fileAssociations)}
         <div class="field"><label class="f-label">Watch folder</label>
           <div class="input-row"><input class="text-input" id="st-watch" value="${esc(s.watchFolder)}" placeholder="Optional — new archives here appear in Recent"><button class="btn soft small" id="st-watch-browse">Browse…</button></div></div>
       </div>
@@ -2048,7 +2036,7 @@ function openSettingsDialog() {
       <div class="tab-page" data-page="about">
         <table class="kv">
           <tr><td>App</td><td>ZipRAR by CJVFX</td></tr>
-          <tr><td>Version</td><td id="st-version">0.2.1</td></tr>
+          <tr><td>Version</td><td id="st-version">0.2.2</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
           <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
@@ -2080,7 +2068,7 @@ function openSettingsDialog() {
           };
           state.view = state.settings.view;
           await saveSettings();
-          try { await call("set_rar_tool_path", { path: card.querySelector("#st-rarpath").value.trim() }, () => {}); } catch { /* best effort */ }
+          try { await call("set_rar_tool_path", { path: card.querySelector("#st-rarpath").value.trim() }); } catch { /* best effort */ }
           applyTheme(); render();
           c(); toast("Settings saved", "ok");
         } },
@@ -2096,12 +2084,12 @@ function openSettingsDialog() {
       const levelEl = card.querySelector("#st-level");
       const showLevel = () => card.querySelector("#st-level-val").textContent = LEVELS[Number(levelEl.value)];
       levelEl.oninput = showLevel; showLevel();
-      const browseInto = (sel, demo) => async () => {
-        const picked = await call("pick_files", { multiple: false, directory: true }, () => [demo]);
+      const browseInto = (sel) => async () => {
+        const picked = await call("pick_files", { multiple: false, directory: true });
         if (picked?.length) card.querySelector(sel).value = picked[0];
       };
-      card.querySelector("#st-dest-browse").onclick = browseInto("#st-extractdest", "C:\\Users\\Carl\\Desktop");
-      card.querySelector("#st-watch-browse").onclick = browseInto("#st-watch", "D:\\Downloads");
+      card.querySelector("#st-dest-browse").onclick = browseInto("#st-extractdest");
+      card.querySelector("#st-watch-browse").onclick = browseInto("#st-watch");
       refreshRarStatus(card.querySelector("#st-rar-status")).then((st) => {
         if (st?.customPath) card.querySelector("#st-rarpath").value = st.customPath;
         card.querySelector("#st-rar-install").hidden = !!st?.found;
@@ -2114,7 +2102,7 @@ function openSettingsDialog() {
         }
       };
       card.querySelector("#st-rar-browse").onclick = async () => {
-        const picked = await call("pick_files", { multiple: false, directory: false }, () => ["C:\\Program Files\\WinRAR\\Rar.exe"]);
+        const picked = await call("pick_files", { multiple: false, directory: false });
         if (picked?.length) {
           card.querySelector("#st-rarpath").value = picked[0];
           const el = card.querySelector("#st-rar-status");
@@ -2171,8 +2159,8 @@ function openReportDialog() {
             const r = await call("report_problem_send", {
               type: card.querySelector("#rp-type").value, description,
               steps: card.querySelector("#rp-steps").value, email: card.querySelector("#rp-email").value,
-            }, () => ({ mailto: "mailto:archiver@cjd.dev?subject=" + encodeURIComponent("[Archiver] " + card.querySelector("#rp-type").value) + "&body=" + encodeURIComponent(reportText(card)) }));
-            if (IS_DEMO && r?.mailto) window.location.href = r.mailto;
+            });
+            if (r?.mailto) window.location.href = r.mailto;
             c(); toast("Your email app should open with the report ready", "ok");
           } catch (e) { errorDialog("Could not open email", String(e?.message || e)); }
         } },
@@ -2192,7 +2180,7 @@ function reportText(card) {
     card.querySelector("#rp-steps").value || "(not provided)",
     "",
     "Contact: " + (card.querySelector("#rp-email").value || "(not provided)"),
-    "App version: " + cachedAppVersion + " · " + (IS_DEMO ? "browser demo" : "desktop"),
+    "App version: " + cachedAppVersion + " · " + "desktop",
   ].join("\n");
 }
 function saveReportDraft(card) {
@@ -2207,10 +2195,7 @@ function saveReportDraft(card) {
 /* ---------------- Updates / What's new / About / Shortcuts ---------------- */
 async function checkForUpdate(manual) {
   try {
-    const upd = await call("check_update", { beta: state.settings.betaChannel }, () => new Promise((res) => setTimeout(() => res({
-      available: true, version: "0.2.1",
-      notes: "• Create RAR archives with RARLAB's Rar on your PC\n• Windows 7, 8 and 8.1 support through the Legacy build\n• Convert archives to RAR as well as ZIP/7z",
-    }), 500)));
+    const upd = await call("check_update", { beta: state.settings.betaChannel });
     state.update = upd;
     renderTitlebar();
     if (manual && upd?.available) openWhatsNewDialog();
@@ -2233,7 +2218,7 @@ function openWhatsNewDialog() {
       { label: "Install update", kind: "primary", action: async (c) => {
           c();
           try {
-            const jobId = await call("install_update", {}, () => demoStartJob("update", "Installing update v" + upd.version, 18000000, 1, { ok: true, updated: upd.version }));
+            const jobId = await call("install_update", {});
             trackJob(jobId, "update", "Installing update v" + upd.version);
             openProgressDialog(jobId);
           } catch (e) { errorDialog("Update failed", String(e?.message || e)); }
@@ -2249,7 +2234,7 @@ function openAboutDialog() {
         <h3 style="font-size:18px;margin:8px 0 2px">ZipRAR by CJVFX</h3>
         <p class="muted">A modern archiver that feels familiar.<br>Made by Carl Justine Dagohoy.</p></div>
       <table class="kv">
-        <tr><td>Version</td><td id="about-version">0.2.1</td></tr>
+        <tr><td>Version</td><td id="about-version">0.2.2</td></tr>
         <tr><td>Platform</td><td>Windows 7/8/10/11 + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
         <tr><td>Downloads</td><td id="about-downloads">—</td></tr>
@@ -2264,7 +2249,7 @@ function openAboutDialog() {
 async function fillDownloadCount(el) {
   if (!el) return;
   try {
-    const d = await call("download_count", {}, () => Promise.resolve({ total: 0, windows: 0, linux: 0 }));
+    const d = await call("download_count", {});
     if (d && typeof d.total === "number") {
       el.textContent = d.total.toLocaleString("en-US") + " (Windows " + d.windows.toLocaleString("en-US") + " · Linux " + d.linux.toLocaleString("en-US") + ")";
     }
@@ -2283,6 +2268,10 @@ function openShortcutsDialog() {
 /* ---------------- First-run welcome + resume prompt ---------------- */
 function maybeShowWelcome() {
   if (localStorage.getItem("archiver_welcomed")) return;
+  // Launched from Explorer (right-click verb or double-click):
+  // the requested action is already running; don't stack the
+  // welcome dialog on top of it.
+  if (state.launchedWithAction || state.archive || explorerExtractQueue.length || explorerExtractBusy) return;
   Dialog.open({
     title: "Start here", icon: "i-spark", width: "wide",
     body: `<p>Welcome to <strong>ZipRAR by CJVFX</strong> — a modern archiver with a layout WinRAR users already know. Pick a starting point:</p>
@@ -2309,7 +2298,7 @@ function openResumePrompt() {
       { label: "Resume job", kind: "primary", action: async (c) => {
           c();
           try {
-            const jobId = await call("resume_pending_job", {}, () => demoStartJob("extract", "Resumed extraction", 12000000, 8, { ok: true, resumed: true }));
+            const jobId = await call("resume_pending_job", {});
             if (jobId) { trackJob(jobId, "resumed", "Resumed job"); openProgressDialog(jobId); }
             else toast("Nothing left to resume", "info");
           } catch (e) { errorDialog("Resume failed", String(e?.message || e)); }
@@ -2325,7 +2314,7 @@ async function doAction(act) {
     case "open": return pickAndOpen();
     case "create": return openCreateDialog();
     case "add": {
-      const picked = await call("pick_files", { multiple: true, directory: false }, () => ["C:\\Users\\Carl\\Desktop\\notes.txt"]);
+      const picked = await call("pick_files", { multiple: true, directory: false });
       if (picked?.length) openCreateDialog(picked);
       return;
     }
@@ -2363,8 +2352,7 @@ async function doAction(act) {
     case "export": return openExportDialog();
     case "close-archive": return closeArchive();
     case "exit":
-      if (IS_DEMO) toast("Demo mode: the desktop app would close now", "info");
-      else { try { await invokeFn("plugin:window|close"); } catch { window.close(); } }
+      try { await invokeFn("plugin:window|close"); } catch { window.close(); }
       return;
   }
 }
@@ -2398,11 +2386,8 @@ function wireChrome() {
   $("#fav-toggle").onclick = async () => {
     if (!state.archive) return;
     try {
-      await call("toggle_favorite", { path: state.archive.path }, () => {
-        const i = state.favorites.findIndex((f) => f.path === state.archive.path);
-        if (i >= 0) state.favorites.splice(i, 1); else state.favorites.push({ path: state.archive.path, name: state.archive.name });
-      });
-      if (!IS_DEMO) await refreshRecentsFavorites();
+      await call("toggle_favorite", { path: state.archive.path });
+      await refreshRecentsFavorites();
       render();
     } catch (e) { toast("Favorite toggle failed", "error"); }
   };
@@ -2416,14 +2401,18 @@ function wireChrome() {
   };
   $("#update-pill").onclick = openWhatsNewDialog;
   $("#job-panel-close").onclick = () => { $("#job-panel").hidden = true; };
-  $("#filter-input").addEventListener("input", (e) => { state.filter = e.target.value.trim(); state.selection.clear(); renderContent(); renderStatus(); });
+  let filterTimer = null;
+  $("#filter-input").addEventListener("input", (e) => {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => { state.filter = e.target.value.trim(); state.selection.clear(); renderContent(); renderStatus(); }, 120);
+  });
   $$("#file-table thead th.sortable").forEach((th) => th.onclick = () => {
     const key = th.dataset.sort;
     if (state.sort.key === key) state.sort.dir *= -1; else state.sort = { key, dir: 1 };
     renderContent();
   });
   // Click empty table area clears selection
-  $("#table-wrap").addEventListener("mousedown", (e) => { if (e.target === e.currentTarget || e.target.tagName === "TABLE") { state.selection.clear(); renderContent(); renderStatus(); updateToolbarState(); } });
+  $("#table-wrap").addEventListener("mousedown", (e) => { if (e.target === e.currentTarget || e.target.tagName === "TABLE") { state.selection.clear(); updateSelectionClasses(); renderStatus(); updateToolbarState(); } });
 }
 
 /* ---------------- Keyboard shortcuts (WinRAR-familiar) ---------------- */
@@ -2439,8 +2428,8 @@ function wireKeyboard() {
     if (dialogOpen || inField) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
       e.preventDefault();
-      currentChildren().forEach((r) => state.selection.add(r.path));
-      renderContent(); renderStatus(); updateToolbarState();
+      state.visibleRows.forEach((r) => state.selection.add(r.path));
+      updateSelectionClasses(); renderStatus(); updateToolbarState();
       return;
     }
     if (e.key === "Enter") {
@@ -2453,14 +2442,15 @@ function wireKeyboard() {
     if (e.key === "Delete") { deleteSelected(); return; }
     if (e.key === "F5") { e.preventDefault(); $("#nav-refresh").click(); return; }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      const rows = currentChildren();
+      const rows = state.visibleRows;
       if (!rows.length) return;
       e.preventDefault();
       const cur = rows.findIndex((r) => state.selection.has(r.path));
       const next = e.key === "ArrowDown" ? Math.min(rows.length - 1, cur + 1) : Math.max(0, cur - 1);
       state.selection.clear(); state.selection.add(rows[next].path); state.lastClicked = next;
-      renderContent(); renderStatus(); updateToolbarState();
-      $(`#file-tbody tr[data-index="${next}"]`)?.scrollIntoView({ block: "nearest" });
+      while (state.renderedCount <= next) appendNextChunk();
+      updateSelectionClasses(); renderStatus(); updateToolbarState();
+      $(`#file-tbody tr[data-index="${next}"], #file-grid .grid-tile[data-index="${next}"]`)?.scrollIntoView({ block: "nearest" });
     }
   });
 }
@@ -2488,13 +2478,13 @@ let _inited = false;
 async function init() {
   if (_inited) return;
   _inited = true;
-  if (IS_DEMO) $("#demo-badge").hidden = false;
   await loadSettings();
   getAppVersion();
   applyTheme();
   wireChrome();
   wireKeyboard();
   wireDrop();
+  wireContentEvents();
 
   onEvent("job-progress", handleJobProgress);
   onEvent("job-done", handleJobDone);
@@ -2502,20 +2492,44 @@ async function init() {
   onEvent("resume-available", () => openResumePrompt());
   onEvent("cli-open", (p) => {
     const paths = p?.paths || [];
+    if (paths.length) state.launchedWithAction = true;
     if (paths.length === 1 && isArchivePath(paths[0])) openArchive(paths[0]);
     else if (paths.length) openCreateDialog(paths);
   });
+  const seenCliActions = new Set();
+  const cliOnce = (key) => { if (seenCliActions.has(key)) return false; seenCliActions.add(key); return true; };
+  onEvent("cli-extract", (p) => {
+    const paths = p?.paths || [];
+    if (!cliOnce("extract|" + (p?.mode || "here") + "|" + paths.join("|"))) return;
+    queueExplorerExtract(paths, p?.mode || "here");
+  });
+  onEvent("cli-test", async (p) => {
+    if (!p?.path || !cliOnce("test|" + p.path)) return;
+    await openArchive(p.path);
+    if (state.archive) testArchive();
+  });
+  // Pull the launch verb directly too: a slow webview load can
+  // miss the event emits, and dedupe above prevents double runs.
+  try {
+    const pending = await call("take_pending_cli", {});
+    if (pending) state.launchedWithAction = true;
+    if (pending?.kind === "extract" && cliOnce("extract|" + (pending.mode || "here") + "|" + (pending.paths || []).join("|"))) {
+      queueExplorerExtract(pending.paths || [], pending.mode || "here");
+    } else if (pending?.kind === "test" && pending.path && cliOnce("test|" + pending.path)) {
+      await openArchive(pending.path);
+      if (state.archive) testArchive();
+    } else if (pending?.kind === "open" && cliOnce("open|" + (pending.paths || []).join("|"))) {
+      const paths = pending.paths || [];
+      if (paths.length === 1 && isArchivePath(paths[0])) openArchive(paths[0]);
+      else if (paths.length) openCreateDialog(paths);
+    }
+  } catch { /* older backend: events only */ }
 
   await refreshRecentsFavorites();
   await refreshStats();
   render();
 
-  if (IS_DEMO) {
-    // Seed the demo archive so the browser preview shows the full UI.
-    await openArchive(DEMO_RECENTS[0].path);
-  }
   maybeShowWelcome();
   if (state.settings.autoCheckUpdates) setTimeout(() => checkForUpdate(false), 1200);
-  if (IS_DEMO) setTimeout(() => toast("Demo mode: try Extract, Create, or Game Pack — jobs are simulated", "info"), 600);
 }
 document.addEventListener("DOMContentLoaded", init);

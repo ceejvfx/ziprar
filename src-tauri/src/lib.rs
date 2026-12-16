@@ -344,18 +344,80 @@ fn prefer_bundled_webview2() {
 #[cfg(not(windows))]
 fn prefer_bundled_webview2() {}
 
-pub fn run() {
-    prefer_bundled_webview2();
-    let args: Vec<String> = std::env::args().collect();
-    if let Some(code) = handle_cli(&args) {
-        std::process::exit(code);
+/// Explorer right-click verbs pass `--gui`: the extraction runs in
+/// the app window (progress, password prompt, conflict dialogs)
+/// instead of a console. Returns (mode, paths) for GUI verbs.
+fn gui_verb(args: &[String]) -> Option<(String, Vec<String>)> {
+    let cmd = args.get(1)?.as_str();
+    if !args.iter().any(|a| a == "--gui") {
+        return None;
     }
-    let cli_paths: Vec<String> = args
+    let mode = match cmd {
+        "extract-here" => "here",
+        "extract-to" => "folder",
+        "test" => "test",
+        _ => return None,
+    };
+    let paths: Vec<String> = args
         .iter()
-        .skip(1)
+        .skip(2)
         .filter(|a| !a.starts_with('-'))
         .cloned()
         .collect();
+    if paths.is_empty() {
+        return None;
+    }
+    Some((mode.to_string(), paths))
+}
+
+#[cfg(test)]
+mod gui_verb_tests {
+    use super::gui_verb;
+
+    fn args(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn extract_here_gui_collects_all_selected_paths() {
+        let a = args(&["ZipRAR.exe", "extract-here", "--gui", "C:\\My Files\\a b.zip", "D:\\c.zip"]);
+        let (mode, paths) = gui_verb(&a).unwrap();
+        assert_eq!(mode, "here");
+        assert_eq!(paths, vec!["C:\\My Files\\a b.zip", "D:\\c.zip"]);
+    }
+
+    #[test]
+    fn extract_to_and_test_modes() {
+        assert_eq!(gui_verb(&args(&["x", "extract-to", "--gui", "a.zip"])).unwrap().0, "folder");
+        assert_eq!(gui_verb(&args(&["x", "test", "--gui", "a.zip"])).unwrap().0, "test");
+    }
+
+    #[test]
+    fn headless_cli_is_not_a_gui_verb() {
+        assert!(gui_verb(&args(&["x", "extract-here", "a.zip"])).is_none());
+        assert!(gui_verb(&args(&["x", "extract", "a.zip", "out"])).is_none());
+        assert!(gui_verb(&args(&["x", "extract-here", "--gui"])).is_none());
+    }
+}
+
+pub fn run() {
+    prefer_bundled_webview2();
+    let args: Vec<String> = std::env::args().collect();
+    let gui = gui_verb(&args);
+    if gui.is_none() {
+        if let Some(code) = handle_cli(&args) {
+            std::process::exit(code);
+        }
+    }
+    let cli_paths: Vec<String> = if gui.is_some() {
+        vec![]
+    } else {
+        args.iter()
+            .skip(1)
+            .filter(|a| !a.starts_with('-'))
+            .cloned()
+            .collect()
+    };
     let cli_add = args.get(1).map(|a| a == "add").unwrap_or(false);
 
     tauri::Builder::default()
@@ -365,7 +427,47 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             watch::start(&handle);
+            // Keep Explorer integration in sync with the saved
+            // settings on every launch (the installer registers the
+            // verbs; this re-asserts the user's toggle).
+            if let Some(state) = handle.try_state::<AppState>() {
+                let settings = state.persist.lock().unwrap().settings.clone();
+                platform::apply_integration(&settings);
+            }
+            if let Some((mode, paths)) = gui.clone() {
+                // Stash for the frontend to pull after init; the
+                // emits below cover the fast-load case.
+                if let Some(st) = handle.try_state::<state::AppState>() {
+                    *st.pending_cli.lock().unwrap() = Some(if mode == "test" {
+                        serde_json::json!({"kind": "test", "path": paths[0]})
+                    } else {
+                        serde_json::json!({"kind": "extract", "paths": paths, "mode": mode})
+                    });
+                }
+                let h = handle.clone();
+                std::thread::spawn(move || {
+                    // The webview may still be loading when the first
+                    // emit fires; repeat a few times. The frontend
+                    // dedupes identical payloads.
+                    for delay in [600u64, 2500, 6000] {
+                        std::thread::sleep(std::time::Duration::from_millis(delay));
+                        if mode == "test" {
+                            let _ = h.emit("cli-test", serde_json::json!({"path": paths[0]}));
+                        } else {
+                            let _ = h.emit(
+                                "cli-extract",
+                                serde_json::json!({"paths": paths, "mode": mode}),
+                            );
+                        }
+                    }
+                });
+            }
             if !cli_paths.is_empty() {
+                if let Some(st) = handle.try_state::<state::AppState>() {
+                    *st.pending_cli.lock().unwrap() = Some(
+                        serde_json::json!({"kind": "open", "paths": cli_paths, "add": cli_add}),
+                    );
+                }
                 let paths = cli_paths.clone();
                 let h = handle.clone();
                 std::thread::spawn(move || {
@@ -429,6 +531,7 @@ pub fn run() {
             commands::resume_pending_job,
             commands::dismiss_pending_job,
             commands::app_version,
+            commands::take_pending_cli,
             commands::create_sfx,
             commands::dupe_delete,
             update::check_update,

@@ -414,7 +414,7 @@ pub fn copy_with_progress<R: Read, W: io::Write>(
     tracker: &mut ProgressTracker,
     cb: &mut ProgressCb,
 ) -> Result<u64> {
-    let mut buf = vec![0u8; 64 * 1024];
+    let mut buf = vec![0u8; 256 * 1024];
     let mut total = 0u64;
     loop {
         tracker.checkpoint(cb)?;

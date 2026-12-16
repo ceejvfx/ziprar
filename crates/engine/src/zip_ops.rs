@@ -701,7 +701,7 @@ pub fn write_zip<W: Write + Seek>(
             }
         }
         let mut f = File::open(src)?;
-        let mut buf = vec![0u8; 64 * 1024];
+        let mut buf = vec![0u8; 256 * 1024];
         loop {
             tracker.checkpoint(progress)?;
             let n = f.read(&mut buf)?;
@@ -756,7 +756,7 @@ pub fn test_zip(path: &Path, password: Option<&str>) -> Result<TestReport> {
         entries_tested: 0,
         failures: Vec::new(),
     };
-    let mut buf = vec![0u8; 64 * 1024];
+    let mut buf = vec![0u8; 256 * 1024];
     for (index, entry) in info.entries.iter().enumerate() {
         if entry.is_dir {
             report.entries_tested += 1;

@@ -84,7 +84,33 @@ impl JobManager {
     }
 }
 
+/// Progress arrives per decompression chunk; forwarding every chunk
+/// floods the webview with IPC + repaints and makes extraction feel
+/// laggy. Emit at most ~12 times a second (and always the final
+/// update), which still looks perfectly smooth.
+fn should_emit(job_id: &str, p: &engine::Progress) -> bool {
+    use std::sync::Mutex as StdMutex;
+    use std::time::{Duration, Instant};
+    static LAST: StdMutex<Option<(String, Instant, usize)>> = StdMutex::new(None);
+    let now = Instant::now();
+    let mut last = LAST.lock().unwrap();
+    let is_final = p.total_bytes > 0 && p.done_bytes >= p.total_bytes;
+    match &*last {
+        Some((id, t, files)) if id == job_id && !is_final => {
+            if now.duration_since(*t) < Duration::from_millis(80) && p.files_done == *files {
+                return false;
+            }
+        }
+        _ => {}
+    }
+    *last = Some((job_id.to_string(), now, p.files_done));
+    true
+}
+
 pub fn emit_progress(app: &AppHandle, job_id: &str, p: &engine::Progress) {
+    if !should_emit(job_id, p) {
+        return;
+    }
     let _ = app.emit(
         "job-progress",
         ProgressEvent {

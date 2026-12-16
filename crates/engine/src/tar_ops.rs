@@ -137,7 +137,7 @@ pub fn test_tar(path: &Path, format: ArchiveFormat) -> Result<TestReport> {
         failures: Vec::new(),
     };
     let mut index = 0usize;
-    let mut buf = vec![0u8; 64 * 1024];
+    let mut buf = vec![0u8; 256 * 1024];
     for entry in iter {
         let mut entry = match entry {
             Ok(e) => e,
@@ -240,7 +240,7 @@ pub fn list_single(path: &Path, format: ArchiveFormat) -> Result<ArchiveInfo> {
     // Decompressed size requires a full pass for these formats.
     let mut reader = open_single_reader(path, format)?;
     let mut size = 0u64;
-    let mut buf = vec![0u8; 64 * 1024];
+    let mut buf = vec![0u8; 256 * 1024];
     loop {
         match reader.read(&mut buf) {
             Ok(0) => break,

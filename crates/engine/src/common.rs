@@ -175,7 +175,7 @@ impl ExtractCtx {
         }
 
         let mut file = std::fs::File::create(&write_path)?;
-        let mut buf = vec![0u8; 64 * 1024];
+        let mut buf = vec![0u8; 256 * 1024];
         let mut written = 0u64;
         let copy_result: std::result::Result<(), io::Error> = loop {
             match self.tracker.checkpoint(progress) {

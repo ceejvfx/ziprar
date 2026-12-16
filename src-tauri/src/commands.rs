@@ -77,12 +77,20 @@ fn record_recent(state: &AppState, path: &str) {
 }
 
 #[tauri::command]
-pub fn open_archive(
-    state: State<AppState>,
+pub async fn open_archive(
+    state: State<'_, AppState>,
     path: String,
     password: Option<String>,
 ) -> Result<ArchiveDto, String> {
-    match engine::list_archive(Path::new(&path), password.as_deref()) {
+    // Listing runs on a blocking thread so a huge archive never
+    // freezes the window while its directory is read.
+    let path2 = path.clone();
+    let info = tauri::async_runtime::spawn_blocking(move || {
+        engine::list_archive(Path::new(&path2), password.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    match info {
         Ok(info) => {
             record_recent(&state, &path);
             Ok(to_dto(info, &path))
@@ -156,6 +164,9 @@ pub fn extract(
     delete_source: bool,
     rescue: bool,
 ) -> Result<String, String> {
+    // An empty selection from the UI means "extract everything";
+    // the engine reads Some(empty) as "extract nothing".
+    let selection = selection.filter(|v| !v.is_empty());
     let (job_id, ctl) = state.jobs.new_job();
     let threads = threads_for(&state);
     let data_dir = state.data_dir.clone();
@@ -459,15 +470,19 @@ pub fn conflict_decide(state: State<AppState>, job_id: String, decision: String,
 }
 
 #[tauri::command]
-pub fn test_archive(path: String, password: Option<String>) -> Result<serde_json::Value, String> {
-    match engine::test_archive(Path::new(&path), password.as_deref()) {
-        Ok(r) => Ok(serde_json::json!({
-            "ok": r.ok,
-            "entriesTested": r.entries_tested,
-            "failures": r.failures.iter().map(|(a,b)| serde_json::json!({"entry":a,"error":b})).collect::<Vec<_>>()
-        })),
-        Err(e) => err(e),
-    }
+pub async fn test_archive(path: String, password: Option<String>) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        match engine::test_archive(Path::new(&path), password.as_deref()) {
+            Ok(r) => Ok(serde_json::json!({
+                "ok": r.ok,
+                "entriesTested": r.entries_tested,
+                "failures": r.failures.iter().map(|(a,b)| serde_json::json!({"entry":a,"error":b})).collect::<Vec<_>>()
+            })),
+            Err(e) => err(e),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -561,7 +576,17 @@ pub fn repair_archive(path: String, out_path: String) -> Result<serde_json::Valu
 }
 
 #[tauri::command]
-pub fn read_entry_preview(
+pub async fn read_entry_preview(
+    path: String,
+    entry: String,
+    password: Option<String>,
+) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || read_entry_preview_blocking(path, entry, password))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn read_entry_preview_blocking(
     path: String,
     entry: String,
     password: Option<String>,
@@ -1103,6 +1128,14 @@ pub fn dupe_delete(paths: Vec<String>) -> Result<serde_json::Value, String> {
         }
     }
     Ok(serde_json::json!({"deleted": deleted, "failed": failed}))
+}
+
+/// The Explorer verb the app was launched with, if any. The
+/// frontend calls this once after init so a slow webview load
+/// cannot miss the cli-extract / cli-test event.
+#[tauri::command]
+pub fn take_pending_cli(state: tauri::State<'_, AppState>) -> Option<serde_json::Value> {
+    state.pending_cli.lock().unwrap().take()
 }
 
 #[tauri::command]

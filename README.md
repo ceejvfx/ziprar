@@ -6,22 +6,26 @@ A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** �
 
 ## Download
 
-Get v0.2.1 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.1) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
+Get v0.2.2 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.2) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
 
 | Platform | Download | Notes |
 |---|---|---|
-| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.1_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
-| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
-| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.1_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.AppImage) | `chmod +x` and run. |
-| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.1_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.1/ZipRAR.by.CJVFX_0.2.1_amd64.deb) | Installs with your package manager. |
+| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.2_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
+| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.2_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.2_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
+| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.2_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_amd64.AppImage) | `chmod +x` and run. |
+| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.2_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_amd64.deb) | Installs with your package manager. |
 
-## What's new in v0.2.1
+## What's new in v0.2.2
 
-- **Rar installs with ZipRAR** — the Windows installer offers “Also install RARLAB Rar (free trial)” (on by default, easy to untick; silent installs can pass `/NORAR`). Setup downloads the official Rar installer from rarlab.com during setup and runs it, so RAR creation works right away. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar. Uninstalling ZipRAR never removes Rar.
+- **Smooth on big archives** — opening, listing, scrolling and selecting stay responsive even with tens of thousands of files: archives open on a background thread, folder sizes are indexed once, the file list renders in chunks as you scroll, and progress updates are throttled so extraction never floods the window.
+- **Right-click Extract here via ZipRAR** — setup now registers Explorer verbs for .zip, .rar, .7z, .tar, .gz, .bz2, .xz and .tgz: “Extract here via ZipRAR”, “Extract to folder via ZipRAR”, “Open with ZipRAR”, “Test archive via ZipRAR”, plus “Add to archive via ZipRAR” on files and folders. Multi-select works in one pass; extraction runs in the app window with progress, password prompt and overwrite choices. Toggle anytime in Settings > Integration.
+- **No demo mode** — the browser demo preview and its seeded sample data are removed; the app always runs against the real backend. Fixed a shell configuration bug that could leave the window disconnected from the engine (the old demo fallback masked it); settings now save and apply reliably, including the context-menu toggle.
+- **Extract-all fix** — “Extract” with the All files scope now extracts every file (an empty selection was previously read as “extract nothing”).
+- From v0.2.1: Rar installs with ZipRAR — the Windows installer offers “Also install RARLAB Rar (free trial)” (on by default, easy to untick; silent installs can pass `/NORAR`). Setup downloads the official Rar installer from rarlab.com during setup and runs it, so RAR creation works right away. Rar is RARLAB's product (free 40-day trial, then a licence is required by RARLAB). ZipRAR itself is free and never bundles Rar. Uninstalling ZipRAR never removes Rar.
 - **Install Rar now in the app** — portable builds and existing installs get an “Install Rar now” button in the RAR dialog and in Settings > RAR creation; it downloads the official installer from rarlab.com with progress and launches it.
 - **Offline-safe** — if the Rar download fails (for example, no connection), ZipRAR still finishes installing and Rar can be added later.
 - From v0.2.0: RAR creation (solid, recovery record, split, password), Windows 7/8/8.1 Legacy builds, new logo.

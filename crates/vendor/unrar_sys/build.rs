@@ -1,14 +1,18 @@
 fn main() {
-    if cfg!(windows) {
+    // Build scripts run on the host, so cfg!(windows) would be wrong
+    // when cross-compiling; ask Cargo about the target instead.
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
+    if target_os == "windows" {
         println!("cargo:rustc-flags=-lpowrprof");
         println!("cargo:rustc-link-lib=shell32");
-        if cfg!(target_env = "gnu") {
+        if target_env == "gnu" {
             println!("cargo:rustc-link-lib=pthread");
         }
     } else {
         println!("cargo:rustc-link-lib=pthread");
     }
-    let files: Vec<String> = [
+    let mut names: Vec<&str> = vec![
         "strlist",
         "strfn",
         "pathfn",
@@ -21,8 +25,6 @@ fn main() {
         "arcread",
         "unicode",
         "system",
-        #[cfg(windows)]
-        "isnt",
         "crypt",
         "crc",
         "rawread",
@@ -56,7 +58,11 @@ fn main() {
         "scantree",
         "dll",
         "qopen",
-    ].iter().map(|&s| format!("vendor/unrar/{s}.cpp")).collect();
+    ];
+    if target_os == "windows" {
+        names.push("isnt");
+    }
+    let files: Vec<String> = names.iter().map(|&s| format!("vendor/unrar/{s}.cpp")).collect();
     cc::Build::new()
         .cpp(true) // Switch to C++ library compilation.
         .opt_level(2)
@@ -78,6 +84,13 @@ fn main() {
         .flag_if_supported("-Wno-missing-braces")
         .flag_if_supported("-Wno-unknown-pragmas")
         .flag_if_supported("-Wno-deprecated-declarations")
+        // unrar's SSE/AES paths are runtime-dispatched; clang-based
+        // compilers need the target features enabled to compile the
+        // intrinsics. MSVC accepts them without these flags, and
+        // flag_if_supported skips them there.
+        .flag_if_supported("-mssse3")
+        .flag_if_supported("-msse4.2")
+        .flag_if_supported("-maes")
         .define("_FILE_OFFSET_BITS", Some("64"))
         .define("_LARGEFILE_SOURCE", None)
         .define("RAR_SMP", None)

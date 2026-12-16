@@ -2,6 +2,7 @@ use crate::state::Settings;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct Schedule {
     pub id: String,
     pub name: String,
@@ -195,8 +196,115 @@ pub fn remove_schedule(id: &str) -> Result<(), String> {
     Ok(())
 }
 
+
+/// Archive extensions that get Explorer verbs (matches the formats
+/// the engine opens).
+pub const ARCHIVE_EXTS: [&str; 8] = [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".tgz"];
+
+/// One Explorer verb: (registry key under Software\Classes, label,
+/// command line). Pure and platform-independent so the exact
+/// command lines are unit-tested everywhere.
+pub struct ShellVerb {
+    pub key: String,
+    pub label: &'static str,
+    pub command: String,
+}
+
+pub fn context_menu_verbs(exe: &str) -> Vec<ShellVerb> {
+    let mut verbs = Vec::new();
+    for ext in ARCHIVE_EXTS {
+        let base = format!("SystemFileAssociations\\{}\\shell", ext);
+        verbs.push(ShellVerb {
+            key: format!("{}\\ZipRARExtractHere", base),
+            label: "Extract here via ZipRAR",
+            command: format!("\"{}\" extract-here --gui \"%1\"", exe),
+        });
+        verbs.push(ShellVerb {
+            key: format!("{}\\ZipRARExtractToFolder", base),
+            label: "Extract to folder via ZipRAR",
+            command: format!("\"{}\" extract-to --gui \"%1\"", exe),
+        });
+        verbs.push(ShellVerb {
+            key: format!("{}\\ZipRAROpen", base),
+            label: "Open with ZipRAR",
+            command: format!("\"{}\" \"%1\"", exe),
+        });
+        verbs.push(ShellVerb {
+            key: format!("{}\\ZipRARTest", base),
+            label: "Test archive via ZipRAR",
+            command: format!("\"{}\" test --gui \"%1\"", exe),
+        });
+    }
+    verbs.push(ShellVerb {
+        key: "*\\shell\\ZipRARAdd".to_string(),
+        label: "Add to archive via ZipRAR",
+        command: format!("\"{}\" add \"%1\"", exe),
+    });
+    verbs.push(ShellVerb {
+        key: "Directory\\shell\\ZipRARAdd".to_string(),
+        label: "Add to archive via ZipRAR",
+        command: format!("\"{}\" add \"%1\"", exe),
+    });
+    verbs
+}
+
+/// Where an Explorer extract lands: "here" = the archive's folder;
+/// "folder" = a new folder named after the archive beside it.
+pub fn explorer_extract_dest(mode: &str, archive: &std::path::Path) -> std::path::PathBuf {
+    let parent = archive.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    if mode == "folder" {
+        parent.join(archive.file_stem().unwrap_or_default())
+    } else {
+        parent
+    }
+}
+
+#[cfg(test)]
+mod verb_tests {
+    use super::*;
+
+    #[test]
+    fn verbs_cover_all_archive_extensions() {
+        let verbs = context_menu_verbs("C:\\Program Files\\ZipRAR by CJVFX\\ZipRAR.exe");
+        for ext in ARCHIVE_EXTS {
+            assert!(
+                verbs.iter().any(|v| v.key.contains(ext) && v.label == "Extract here via ZipRAR"),
+                "missing Extract here for {ext}"
+            );
+        }
+        assert!(verbs.iter().any(|v| v.key == "*\\shell\\ZipRARAdd"));
+        assert!(verbs.iter().any(|v| v.key == "Directory\\shell\\ZipRARAdd"));
+    }
+
+    #[test]
+    fn command_lines_quote_exe_and_target() {
+        let verbs = context_menu_verbs("C:\\Program Files\\ZipRAR by CJVFX\\ZipRAR.exe");
+        let here = verbs.iter().find(|v| v.label == "Extract here via ZipRAR").unwrap();
+        assert_eq!(
+            here.command,
+            "\"C:\\Program Files\\ZipRAR by CJVFX\\ZipRAR.exe\" extract-here --gui \"%1\""
+        );
+        // Every command must keep the target quoted so paths with
+        // spaces arrive as one argument.
+        for v in &verbs {
+            assert!(v.command.contains("\"%1\""), "unquoted target in {}", v.command);
+        }
+    }
+
+    #[test]
+    fn extract_dest_here_and_folder() {
+        let a = std::path::Path::new("/home/carl/Downloads/My Game Backup.zip");
+        assert_eq!(explorer_extract_dest("here", a), std::path::PathBuf::from("/home/carl/Downloads"));
+        assert_eq!(
+            explorer_extract_dest("folder", a),
+            std::path::PathBuf::from("/home/carl/Downloads/My Game Backup")
+        );
+    }
+}
+
 #[cfg(windows)]
 mod win {
+    use super::{context_menu_verbs, ARCHIVE_EXTS};
     use winreg::enums::*;
     use winreg::RegKey;
 
@@ -206,64 +314,76 @@ mod win {
             .unwrap_or_default()
     }
 
-    fn set_cmd(hkcr: &RegKey, key: &str, label: &str, cmd: &str) -> std::io::Result<()> {
-        let (k, _) = hkcr.create_subkey(key)?;
-        k.set_value("", &label)?;
-        let (c, _) = k.create_subkey("command")?;
-        c.set_value("", &cmd)?;
-        Ok(())
+    /// Per-user classes root (HKCU\Software\Classes): no admin
+    /// needed, and the Settings toggle can always write here.
+    fn classes() -> RegKey {
+        RegKey::predef(HKEY_CURRENT_USER)
+            .create_subkey("Software\\Classes")
+            .map(|(k, _)| k)
+            .unwrap_or_else(|_| RegKey::predef(HKEY_CLASSES_ROOT))
     }
 
     pub fn install_context_menu() -> std::io::Result<()> {
-        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
+        let root = classes();
         let e = exe();
-        for ext in [".zip", ".rar", ".7z", ".tar", ".gz"] {
-            let base = format!("SystemFileAssociations\\{}\\shell\\ZipRAR", ext);
-            let (root, _) = hkcr.create_subkey(&base)?;
-            root.set_value("MUIVerb", &"ZipRAR by CJVFX")?;
-            root.set_value("SubCommands", &"")?;
-            root.set_value("Icon", &format!("\"{}\",0", e))?;
-            let shell = format!("{}\\shell", base);
-            set_cmd(&hkcr, &format!("{}\\01extracthere", shell), "Extract Here", &format!("\"{}\" extract-here \"%1\"", e))?;
-            set_cmd(&hkcr, &format!("{}\\02extractto", shell), "Extract to folder", &format!("\"{}\" extract-to \"%1\"", e))?;
-            set_cmd(&hkcr, &format!("{}\\03extractfiles", shell), "Extract files...", &format!("\"{}\" \"%1\"", e))?;
-            set_cmd(&hkcr, &format!("{}\\04test", shell), "Test archive", &format!("\"{}\" test \"%1\"", e))?;
+        // Remove the v0.2.1 submenu layout first so upgrades do not
+        // leave a duplicate "ZipRAR by CJVFX" submenu behind.
+        for ext in ARCHIVE_EXTS {
+            let _ = root.delete_subkey_all(format!("SystemFileAssociations\\{}\\shell\\ZipRAR", ext));
         }
-        // Add to archive on files and folders.
-        set_cmd(&hkcr, "*\\shell\\ZipRAR", "Add to archive...", &format!("\"{}\" add \"%1\"", e))?;
-        set_cmd(&hkcr, "Directory\\shell\\ZipRAR", "Add to archive...", &format!("\"{}\" add \"%1\"", e))?;
+        let _ = root.delete_subkey_all("*\\shell\\ZipRAR");
+        let _ = root.delete_subkey_all("Directory\\shell\\ZipRAR");
+        for verb in context_menu_verbs(&e) {
+            let (k, _) = root.create_subkey(&verb.key)?;
+            k.set_value("MUIVerb", &verb.label)?;
+            k.set_value("Icon", &format!("\"{}\",0", e))?;
+            // Player model: one invocation receives every selected
+            // file, so multi-select extract/add works in one pass.
+            k.set_value("MultiSelectModel", &"Player")?;
+            let (c, _) = k.create_subkey("command")?;
+            c.set_value("", &verb.command)?;
+        }
         Ok(())
     }
 
     pub fn remove_context_menu() -> std::io::Result<()> {
-        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
-        for ext in [".zip", ".rar", ".7z", ".tar", ".gz"] {
-            let _ = hkcr.delete_subkey_all(format!("SystemFileAssociations\\{}\\shell\\ZipRAR", ext));
+        let root = classes();
+        for verb in context_menu_verbs(&exe()) {
+            let _ = root.delete_subkey_all(&verb.key);
         }
-        let _ = hkcr.delete_subkey_all("*\\shell\\ZipRAR");
-        let _ = hkcr.delete_subkey_all("Directory\\shell\\ZipRAR");
+        // Legacy v0.2.1 submenu keys.
+        for ext in ARCHIVE_EXTS {
+            let _ = root.delete_subkey_all(format!("SystemFileAssociations\\{}\\shell\\ZipRAR", ext));
+        }
+        let _ = root.delete_subkey_all("*\\shell\\ZipRAR");
+        let _ = root.delete_subkey_all("Directory\\shell\\ZipRAR");
         Ok(())
     }
 
     pub fn install_associations() -> std::io::Result<()> {
-        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
+        let root = classes();
         let e = exe();
-        let (prog, _) = hkcr.create_subkey("ZipRAR.Archive")?;
+        let (prog, _) = root.create_subkey("ZipRAR.Archive")?;
         prog.set_value("", &"Archive (ZipRAR by CJVFX)")?;
         let (icon, _) = prog.create_subkey("DefaultIcon")?;
         icon.set_value("", &format!("\"{}\",0", e))?;
         let (cmd, _) = prog.create_subkey("shell\\open\\command")?;
         cmd.set_value("", &format!("\"{}\" \"%1\"", e))?;
-        for ext in [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".tgz"] {
-            let (k, _) = hkcr.create_subkey(format!("{}\\OpenWithProgids", ext))?;
+        for ext in ARCHIVE_EXTS {
+            let (k, _) = root.create_subkey(format!("{}\\OpenWithProgids", ext))?;
             k.set_value("ZipRAR.Archive", &"")?;
         }
         Ok(())
     }
 
     pub fn remove_associations() -> std::io::Result<()> {
-        let hkcr = RegKey::predef(HKEY_CLASSES_ROOT);
-        let _ = hkcr.delete_subkey_all("ZipRAR.Archive");
+        let root = classes();
+        for ext in ARCHIVE_EXTS {
+            if let Ok(k) = root.open_subkey(format!("{}\\OpenWithProgids", ext)) {
+                let _ = k.delete_value("ZipRAR.Archive");
+            }
+        }
+        let _ = root.delete_subkey_all("ZipRAR.Archive");
         Ok(())
     }
 }

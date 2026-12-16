@@ -1660,3 +1660,46 @@ fn rar_create_without_tool_errors() {
     );
     assert!(!out.exists());
 }
+
+// ---------------------------------------------------------------------------
+// Large-archive performance (v0.2.2 smoothness work)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn large_archive_listing_and_extract() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path().join("big");
+    // 200 folders x 25 files = 5,000 entries, plus one 32 MiB file.
+    for f in 0..200 {
+        let dir = root.join(format!("folder{f:03}/sub"));
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..25 {
+            std::fs::write(dir.join(format!("file{i:02}.dat")), vec![7u8; 2048]).unwrap();
+        }
+    }
+    std::fs::write(root.join("large.bin"), vec![3u8; 32 * 1024 * 1024]).unwrap();
+
+    let out = tmp.path().join("big.zip");
+    let mut p = noop_progress();
+    let report = create_archive(&[root], &out, &CreateOptions::default(), &mut p).unwrap();
+    assert_eq!(report.files_added, 5001);
+
+    let t0 = std::time::Instant::now();
+    let info = list_archive(&out, None).unwrap();
+    let list_ms = t0.elapsed().as_millis();
+    assert!(info.entries.len() >= 5001, "entries: {}", info.entries.len());
+    // Listing reads the central directory only; even a slow CI box
+    // must stay far below a second for 5k entries.
+    assert!(list_ms < 1000, "listing took {list_ms} ms");
+
+    let dest = tmp.path().join("out");
+    let mut p = noop_progress();
+    let mut c = noop_conflict();
+    let t0 = std::time::Instant::now();
+    let report = extract(&out, &extract_opts(&dest), &mut p, &mut c).unwrap();
+    let extract_ms = t0.elapsed().as_millis();
+    assert_eq!(report.files_extracted, 5001);
+    assert!(report.failed.is_empty(), "failures: {:?}", report.failed);
+    assert_eq!(read(&dest.join("big/large.bin")).len(), 32 * 1024 * 1024);
+    eprintln!("large archive: list {list_ms} ms, extract {extract_ms} ms (5001 files, 32 MiB largest)");
+}

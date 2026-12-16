@@ -160,10 +160,88 @@ FunctionEnd
   Call DetectRar
 !macroend
 
+; Explorer right-click verbs (v0.2.2): direct "via ZipRAR" entries
+; registered per-user (HKCU) so the app Settings toggle can always
+; add/remove them without admin rights.
+!macro ZipRARVerb KEY LABEL CMD
+  WriteRegStr HKCU "Software\Classes\${KEY}" "MUIVerb" "${LABEL}"
+  WriteRegStr HKCU "Software\Classes\${KEY}" "Icon" '"$INSTDIR\ZipRAR.exe",0'
+  WriteRegStr HKCU "Software\Classes\${KEY}" "MultiSelectModel" "Player"
+  WriteRegStr HKCU "Software\Classes\${KEY}\command" "" '${CMD}'
+!macroend
+
+!macro ZipRARExtVerbs EXT
+  !insertmacro ZipRARVerb "SystemFileAssociations\${EXT}\shell\ZipRARExtractHere" "Extract here via ZipRAR" '"$INSTDIR\ZipRAR.exe" extract-here --gui "%1"'
+  !insertmacro ZipRARVerb "SystemFileAssociations\${EXT}\shell\ZipRARExtractToFolder" "Extract to folder via ZipRAR" '"$INSTDIR\ZipRAR.exe" extract-to --gui "%1"'
+  !insertmacro ZipRARVerb "SystemFileAssociations\${EXT}\shell\ZipRAROpen" "Open with ZipRAR" '"$INSTDIR\ZipRAR.exe" "%1"'
+  !insertmacro ZipRARVerb "SystemFileAssociations\${EXT}\shell\ZipRARTest" "Test archive via ZipRAR" '"$INSTDIR\ZipRAR.exe" test --gui "%1"'
+!macroend
+
+Function RegisterZipRARContextMenu
+  SetShellVarContext current
+  !insertmacro ZipRARExtVerbs ".zip"
+  !insertmacro ZipRARExtVerbs ".rar"
+  !insertmacro ZipRARExtVerbs ".7z"
+  !insertmacro ZipRARExtVerbs ".tar"
+  !insertmacro ZipRARExtVerbs ".gz"
+  !insertmacro ZipRARExtVerbs ".bz2"
+  !insertmacro ZipRARExtVerbs ".xz"
+  !insertmacro ZipRARExtVerbs ".tgz"
+  !insertmacro ZipRARVerb "*\shell\ZipRARAdd" "Add to archive via ZipRAR" '"$INSTDIR\ZipRAR.exe" add "%1"'
+  !insertmacro ZipRARVerb "Directory\shell\ZipRARAdd" "Add to archive via ZipRAR" '"$INSTDIR\ZipRAR.exe" add "%1"'
+FunctionEnd
+
+!macro ZipRARDeleteVerbs ROOT PREFIX
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.zip\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.zip\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.zip\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.zip\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.rar\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.rar\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.rar\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.rar\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.7z\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.7z\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.7z\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.7z\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tar\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tar\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tar\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tar\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.gz\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.gz\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.gz\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.gz\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.bz2\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.bz2\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.bz2\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.bz2\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.xz\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.xz\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.xz\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.xz\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tgz\shell\ZipRARExtractHere"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tgz\shell\ZipRARExtractToFolder"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tgz\shell\ZipRAROpen"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tgz\shell\ZipRARTest"
+  DeleteRegKey ${ROOT} "${PREFIX}*\shell\ZipRARAdd"
+  DeleteRegKey ${ROOT} "${PREFIX}Directory\shell\ZipRARAdd"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.zip\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.rar\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.7z\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tar\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.gz\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.bz2\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.xz\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}SystemFileAssociations\.tgz\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}*\shell\ZipRAR"
+  DeleteRegKey ${ROOT} "${PREFIX}Directory\shell\ZipRAR"
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
-  ; Context menu + file associations are opt-in inside the app
-  ; (Settings > Integration). Nothing is written here so the
-  ; install stays clean and reversible.
+  Call RegisterZipRARContextMenu
+  ; Explorer context-menu verbs are registered above (HKCU);
+  ; the app Settings > Integration toggle can remove them.
   ;
   ; Silent/passive installs have no option page, so the default
   ; (also install Rar) is applied here. Interactive installs ask
@@ -181,12 +259,7 @@ FunctionEnd
 !macro NSIS_HOOK_PREUNINSTALL
   ; Remove opt-in integration entries if the user enabled them.
   ; RARLAB Rar is never touched: it is the user's own install.
-  DeleteRegKey HKCR "SystemFileAssociations\.zip\shell\ZipRAR"
-  DeleteRegKey HKCR "SystemFileAssociations\.rar\shell\ZipRAR"
-  DeleteRegKey HKCR "SystemFileAssociations\.7z\shell\ZipRAR"
-  DeleteRegKey HKCR "SystemFileAssociations\.tar\shell\ZipRAR"
-  DeleteRegKey HKCR "SystemFileAssociations\.gz\shell\ZipRAR"
-  DeleteRegKey HKCR "Directory\shell\ZipRAR"
-  DeleteRegKey HKCR "*\shell\ZipRAR"
-  DeleteRegKey HKCR "ZipRAR.Archive"
+  SetShellVarContext current
+  !insertmacro ZipRARDeleteVerbs HKCU "Software\Classes\"
+  !insertmacro ZipRARDeleteVerbs HKCR ""
 !macroend

@@ -3,26 +3,42 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub theme: String, // "system" | "light" | "dark"
+    #[serde(rename = "extractDest", alias = "default_extract_folder")]
     pub default_extract_folder: String,
+    #[serde(rename = "level", alias = "compression_level")]
     pub compression_level: u8,
+    #[serde(alias = "smart_extract")]
     pub smart_extract: bool,
+    #[serde(rename = "lowSpace", alias = "low_space_default")]
     pub low_space_default: bool,
+    #[serde(alias = "keep_zip")]
     pub keep_zip: bool,
+    #[serde(alias = "delete_source_after")]
     pub delete_source_after: bool,
+    #[serde(alias = "context_menu")]
     pub context_menu: bool,
+    #[serde(alias = "file_associations")]
     pub file_associations: bool,
+    #[serde(alias = "watch_folder_enabled")]
     pub watch_folder_enabled: bool,
+    #[serde(alias = "watch_folder")]
     pub watch_folder: String,
+    #[serde(alias = "watch_auto_extract")]
     pub watch_auto_extract: bool,
+    #[serde(rename = "autoCheckUpdates", alias = "update_auto_check")]
     pub update_auto_check: bool,
+    #[serde(rename = "betaChannel", alias = "update_beta")]
     pub update_beta: bool,
+    #[serde(alias = "cpu_limit")]
     pub cpu_limit: String, // "low" | "normal" | "high"
     /// Path to the user's RARLAB Rar tool for RAR creation.
     /// Empty = auto-detect.
+    #[serde(alias = "rar_tool_path")]
     pub rar_tool_path: String,
+    #[serde(alias = "first_run_done")]
     pub first_run_done: bool,
     pub portable: bool,
 }
@@ -37,8 +53,8 @@ impl Default for Settings {
             low_space_default: false,
             keep_zip: false,
             delete_source_after: false,
-            context_menu: false,
-            file_associations: false,
+            context_menu: true,
+            file_associations: true,
             watch_folder_enabled: false,
             watch_folder: String::new(),
             watch_auto_extract: false,
@@ -53,6 +69,7 @@ impl Default for Settings {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Recent {
     pub path: String,
     pub name: String,
@@ -60,7 +77,7 @@ pub struct Recent {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Stats {
     pub space_saved_bytes: u64,
     pub archives_created: u64,
@@ -84,6 +101,11 @@ pub struct AppState {
     pub jobs: crate::jobs::JobManager,
     pub lan: Mutex<Option<crate::lan::LanServer>>,
     pub watcher: Mutex<Option<crate::watch::Watcher>>,
+    /// Explorer verb from the command line ("extract-here --gui" etc.)
+    /// waiting for the frontend to pick it up after init. The event
+    /// emits alone can race a slow webview load, so the frontend
+    /// pulls this once it is ready.
+    pub pending_cli: Mutex<Option<serde_json::Value>>,
 }
 
 pub fn data_dir() -> PathBuf {
@@ -114,6 +136,7 @@ impl AppState {
             jobs: crate::jobs::JobManager::new(),
             lan: Mutex::new(None),
             watcher: Mutex::new(None),
+            pending_cli: Mutex::new(None),
         }
     }
 

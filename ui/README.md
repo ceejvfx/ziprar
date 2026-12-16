@@ -7,7 +7,7 @@ these files directly (`frontendDist` should point at this `ui/` folder).
 |---|---|
 | `index.html` | Window chrome: title bar, menu bar, toolbar, path bar, sidebar, table/grid views, job panel, status bar, inline SVG icon sprite |
 | `styles.css` | Windows 11 Fluent theme (light + dark, Mica-style translucent panels, 8px radii, accent `#2564CF` light / `#4CC2FF` dark) |
-| `app.js` | All behavior: state, rendering, dialog system, jobs, shortcuts, drag & drop, Tauri bridge, demo mode |
+| `app.js` | All behavior: state, rendering, dialog system, jobs, shortcuts, drag & drop, Tauri bridge |
 | `fonts/InterVariable.woff2` | Inter Variable v4.1 (rsms.me), bundled locally. Font stack falls back to `"Segoe UI Variable", "Segoe UI", system-ui` if the file is missing |
 
 ## Design
@@ -51,8 +51,9 @@ Resume-job prompt, and the first-run "Start here" welcome (shown once,
 
 ## Tauri command contract
 
-All backend access goes through `call(cmd, args, demoFn)` which invokes
-`window.__TAURI__.core.invoke` when present. Commands called, with the exact
+All backend access goes through `call(cmd, args)` which invokes
+`window.__TAURI__.core.invoke`. The UI runs inside the Tauri shell;
+without the shell bridge, backend calls fail with a clear error. Commands called, with the exact
 arg shapes the shell implements:
 
 | Command | Args | Returns / notes |
@@ -95,7 +96,7 @@ arg shapes the shell implements:
 Events listened to: `job-progress {jobId, doneBytes, totalBytes, currentFile,
 filesDone, filesTotal, bytesPerSec}`, `job-done {jobId, report}`,
 `job-conflict {jobId, file, existingSize, existingModified, newSize,
-newModified}`, `resume-available`, `cli-open {paths}`.
+newModified}`, `resume-available`, `cli-open {paths}`, `cli-extract {paths, mode}`, `cli-test {path}`.
 
 Notes for the shell:
 
@@ -106,16 +107,6 @@ Notes for the shell:
   dedicated `exit_app` command if you prefer.
 - Dropped files use `file.path` (Tauri webview exposes it); in a plain
   browser only the file name is available.
-
-## Demo mode (no Tauri)
-
-Open `index.html` in any browser: when `window.__TAURI__` is absent the UI
-seeds a demo archive `game-backup.zip` (15 entries: `saves/`, `textures/`,
-`mods/`, readme, config, a photo, an encrypted file…), recents, favorites,
-settings (persisted to `localStorage`), and stats. Jobs are simulated with
-the same event shapes the shell emits — try Extract (a conflict card appears
-mid-job), Create, Game Pack, Dupe scan, Benchmark, Checksum, Send to phone.
-A "Demo mode" badge shows in the title bar.
 
 ## Keyboard shortcuts
 

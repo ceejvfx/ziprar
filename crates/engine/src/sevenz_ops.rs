@@ -325,7 +325,7 @@ pub fn test_7z(path: &Path, password: Option<&str>) -> Result<TestReport> {
         entries_tested: 0,
         failures: Vec::new(),
     };
-    let mut buf = vec![0u8; 64 * 1024];
+    let mut buf = vec![0u8; 256 * 1024];
     let mut index = 0usize;
     let result = reader.for_each_entries(|entry, entry_reader| {
         let entry_info = &info.entries[index.min(info.entries.len().saturating_sub(1))];
