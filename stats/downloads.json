@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T14:29:31Z",
+  "updated": "2026-12-17T09:58:03Z",
   "total": 52,
   "windows": 41,
   "linux": 11,
@@ -88,6 +88,12 @@
     },
     {
       "date": "2026-12-16",
+      "total": 52,
+      "windows": 41,
+      "linux": 11
+    },
+    {
+      "date": "2026-12-17",
       "total": 52,
       "windows": 41,
       "linux": 11
