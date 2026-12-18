@@ -6,18 +6,25 @@ A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** �
 
 ## Download
 
-Get v0.2.2 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.2) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
+Get v0.2.3 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.3) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
 
 | Platform | Download | Notes |
 |---|---|---|
-| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.2_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
-| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.2_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.2_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
-| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.2_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_amd64.AppImage) | `chmod +x` and run. |
-| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.2_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.2/ZipRAR.by.CJVFX_0.2.2_amd64.deb) | Installs with your package manager. |
+| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.3_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
+| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
+| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.3_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_amd64.AppImage) | `chmod +x` and run. |
+| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.3_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_amd64.deb) | Installs with your package manager. |
+
+## What's new in v0.2.3
+
+- **Update prompt** — ZipRAR now prompts when a newer version is ready, showing What's New with **Update now** and **Later**. Later snoozes until a later day; **Check for updates** in Settings works anytime and says "You're up to date" when current.
+- **Update install fix** — the update installer download now starts correctly from the update prompt (it could fail before).
+- **Quiet by default** — update checks stay silent when you are offline, and the prompt waits until running jobs finish instead of interrupting them.
+- Everything from v0.2.2 remains: smooth big archives, right-click "Extract here via ZipRAR", no demo mode, Rar installs with ZipRAR.
 
 ## What's new in v0.2.2
 

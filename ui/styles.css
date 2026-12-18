@@ -478,7 +478,8 @@ td.dim { color: var(--text-2); }
 .dialog-head .d-icon.danger { background: var(--danger-soft); color: var(--danger); }
 .dialog-head .d-icon.warn { background: rgba(255, 185, 0, 0.16); color: var(--warn); }
 .dialog-head h2 { font-size: 17px; font-weight: 700; line-height: 1.3; flex: 1; padding-top: 7px; }
-.dialog-body { padding: 14px 22px 4px; overflow-y: auto; line-height: 1.55; }
+.dialog-body { padding: 14px 22px 4px; overflow-y: auto; line-height: 1.55; flex: 1 1 auto; min-height: 0; }
+@media (max-width: 560px) { .dialog-overlay { padding: 12px; } .dialog-card { max-height: calc(100vh - 24px); } }
 .dialog-body p { margin-bottom: 10px; color: var(--text-2); }
 .dialog-body p strong { color: var(--text); }
 .dialog-actions {

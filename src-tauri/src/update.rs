@@ -228,6 +228,15 @@ mod tests {
     }
 
     #[test]
+    fn version_compare() {
+        assert!(version_gt("v0.2.3", "0.2.2"));
+        assert!(!version_gt("v0.2.2", "0.2.2"));
+        assert!(!version_gt("v0.2.1", "0.2.2"));
+        assert!(version_gt("v0.3.0", "0.2.9"));
+        assert!(!version_gt("", "0.2.2"));
+    }
+
+    #[test]
     fn linux_gets_appimage() {
         assert_eq!(
             pick_asset_name(NAMES, AssetKind::Linux).as_deref(),
@@ -240,6 +249,7 @@ mod tests {
 pub async fn check_update(beta: bool) -> Result<UpdateInfo, String> {
     let client = reqwest::Client::builder()
         .user_agent("ZipRAR")
+        .timeout(std::time::Duration::from_secs(8))
         .build()
         .map_err(|e| e.to_string())?;
     let url = if beta {

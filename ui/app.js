@@ -199,6 +199,7 @@ const Dialog = {
       setTimeout(() => overlay.remove(), 160);
       Dialog.stack = Dialog.stack.filter((d) => d !== entry);
       if (opts.onClose) opts.onClose(result);
+      if (pendingUpdatePrompt && Dialog.stack.length === 0) setTimeout(maybeAutoUpdatePrompt, 300);
     };
     entry.close = close;
 
@@ -814,6 +815,7 @@ function handleJobDone(p) {
   else if (job?.kind === "dupe") openDupeDialog(r);
   else toast(`${job?.label || "Job"} done`, "ok", "Details", () => showJobReport(job, r));
   refreshStats().then(renderSidebar);
+  if (pendingUpdatePrompt && !jobsRunning()) setTimeout(maybeAutoUpdatePrompt, 600);
 }
 function showJobReport(job, report) {
   const rows = Object.entries(report || {})
@@ -2029,14 +2031,14 @@ function openSettingsDialog() {
           <div class="input-row"><input class="text-input" id="st-watch" value="${esc(s.watchFolder)}" placeholder="Optional — new archives here appear in Recent"><button class="btn soft small" id="st-watch-browse">Browse…</button></div></div>
       </div>
       <div class="tab-page" data-page="updates">
-        ${sw("st-autocheck", "Check for updates automatically", "Archiver checks quietly and shows a badge when an update is ready.", s.autoCheckUpdates)}
+        ${sw("st-autocheck", "Check for updates automatically", "ZipRAR checks quietly and prompts when an update is ready.", s.autoCheckUpdates)}
         ${sw("st-beta", "Beta channel", "Get new features early. Beta builds may have rough edges.", s.betaChannel)}
-        <div style="margin-top:10px"><button class="btn soft small" id="st-check-now">Check for updates now</button> <span class="small muted" id="st-check-result"></span></div>
+        <div style="margin-top:10px"><button class="btn soft small" id="st-check-now">Check for updates</button> <span class="small muted" id="st-check-result"></span></div>
       </div>
       <div class="tab-page" data-page="about">
         <table class="kv">
           <tr><td>App</td><td>ZipRAR by CJVFX</td></tr>
-          <tr><td>Version</td><td id="st-version">0.2.2</td></tr>
+          <tr><td>Version</td><td id="st-version">0.2.3</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
           <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
@@ -2113,7 +2115,7 @@ function openSettingsDialog() {
         const out = card.querySelector("#st-check-result");
         out.textContent = "Checking…";
         const upd = await checkForUpdate(true);
-        out.textContent = upd?.available ? `v${upd.version} is available.` : "You are up to date.";
+        out.textContent = upd?.available ? `v${upd.version} is available.` : (upd ? "You're up to date." : "Could not check right now.");
       };
       fillAppVersion(card.querySelector("#st-version"));
       fillDownloadCount(card.querySelector("#st-downloads"));
@@ -2193,37 +2195,120 @@ function saveReportDraft(card) {
 }
 
 /* ---------------- Updates / What's new / About / Shortcuts ---------------- */
+/* Family update standard: prompt with Update now / Later, What's
+   New from the release notes, Later snoozes per version per day,
+   manual Check for updates ignores the snooze, automatic checks
+   fail silently, and the prompt waits while a job is running. */
+const UPDATE_SNOOZE_KEY = "ziprar_update_snooze";
+let updatePromptShown = false;
+let pendingUpdatePrompt = false;
+let updateInstallStarted = false;
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function updateSnoozed(version) {
+  try {
+    const s = JSON.parse(localStorage.getItem(UPDATE_SNOOZE_KEY) || "{}");
+    return s.version === version && s.day === todayKey();
+  } catch { return false; }
+}
+function snoozeUpdate(version) {
+  try { localStorage.setItem(UPDATE_SNOOZE_KEY, JSON.stringify({ version, day: todayKey() })); } catch { /* storage unavailable: session latch still applies */ }
+}
+function jobsRunning() {
+  return Array.from(state.jobs.values()).some((j) => j.state === "running" || j.state === "paused");
+}
+function cleanUpdateNotes(notes) {
+  const items = [];
+  let inWhatsNew = false;
+  let sawHeading = false;
+  for (const raw of String(notes || "").split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("#")) {
+      sawHeading = true;
+      if (/what'?s new/i.test(line)) { inWhatsNew = true; continue; }
+      if (inWhatsNew) break;
+      continue;
+    }
+    if (sawHeading && !inWhatsNew) continue;
+    if (!line) continue;
+    if (!/^[-*•]\s+/.test(line)) continue;
+    const item = line.replace(/^[-*•]\s+/, "").replace(/\*\*/g, "").replace(/`/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
+    if (item) items.push(item);
+    if (items.length >= 8) break;
+  }
+  return items;
+}
 async function checkForUpdate(manual) {
   try {
     const upd = await call("check_update", { beta: state.settings.betaChannel });
     state.update = upd;
     renderTitlebar();
-    if (manual && upd?.available) openWhatsNewDialog();
-    else if (manual) toast("You are up to date", "ok");
+    if (upd?.available) {
+      if (manual) showUpdateDialog(upd, true);
+      else maybeAutoUpdatePrompt();
+    } else if (manual) {
+      toast("You're up to date", "ok");
+    }
     return upd;
   } catch (e) {
-    if (manual) toast("Update check failed: " + (e?.message || e), "error");
+    // Automatic checks fail silently; a manual check reports plainly.
+    if (manual) toast("Could not check for updates. Check your connection and try again.", "error");
     return null;
   }
 }
-function openWhatsNewDialog() {
+function maybeAutoUpdatePrompt() {
   const upd = state.update;
-  const notes = upd?.notes || "• Rar installs with ZipRAR: setup offers RARLAB's Rar (free trial) downloaded from rarlab.com, so RAR creation works right away\n• Create RAR archives with RARLAB's Rar on your PC (solid, recovery record, split, password)\n• Windows 7, 8 and 8.1 support through the Legacy build\n• New logo: stacked violet archive books with a zipper\n• Low-space extraction that works even when the disk is nearly full\n• Game Pack with save folders and verified restore\n• Duplicate finder with Carl's exact duplicate rule\n• Send to phone over Wi-Fi with a QR code";
+  if (!upd?.available || updatePromptShown) return;
+  if (updateSnoozed(upd.version)) return;
+  if (jobsRunning() || Dialog.stack.length > 0) { pendingUpdatePrompt = true; return; }
+  showUpdateDialog(upd, false);
+}
+function showUpdateDialog(upd, force) {
+  if (!upd?.available) return;
+  if (updatePromptShown && !force) return;
+  if (!force && (jobsRunning() || Dialog.stack.length > 0)) { pendingUpdatePrompt = true; return; }
+  updatePromptShown = true;
+  pendingUpdatePrompt = false;
+  updateInstallStarted = false;
+  const items = cleanUpdateNotes(upd.notes);
+  const list = (items.length ? items : ["Bug fixes and improvements"]).map((n) => `<div class="d-list-item">${esc(n)}</div>`).join("");
   Dialog.open({
-    title: upd?.available ? `What's new in v${upd.version}` : "What's new", icon: "i-spark", width: "wide",
-    body: `<p>${upd?.available ? "A new version of Archiver is ready. Your archives and settings stay as they are." : "Highlights of this version of Archiver:"}</p>
-      <div class="d-list">${notes.split("\n").filter(Boolean).map((n) => `<div class="d-list-item">${esc(n.replace(/^•\s*/, ""))}</div>`).join("")}</div>`,
-    buttons: upd?.available ? [
-      { label: "Later", kind: "soft" },
-      { label: "Install update", kind: "primary", action: async (c) => {
+    title: `ZipRAR v${upd.version} is available`, icon: "i-spark", width: "wide", stacked: true,
+    body: `<p><strong>What's New</strong></p>
+      <div class="d-list">${list}</div>
+      <p class="small muted">Update now downloads the right installer for this PC and starts it. Your archives and settings stay as they are.</p>`,
+    buttons: [
+      { label: "Update now", kind: "primary", action: async (c) => {
+          updateInstallStarted = true;
           c();
           try {
-            const jobId = await call("install_update", {});
+            const jobId = await call("install_update", { downloadUrl: upd.downloadUrl, assetName: upd.assetName });
             trackJob(jobId, "update", "Installing update v" + upd.version);
             openProgressDialog(jobId);
           } catch (e) { errorDialog("Update failed", String(e?.message || e)); }
         } },
-    ] : [{ label: "Nice", kind: "primary" }],
+      { label: "Later", kind: "soft", action: (c) => { snoozeUpdate(upd.version); c(); } },
+    ],
+    onClose: () => { if (!updateInstallStarted) snoozeUpdate(upd.version); },
+  });
+}
+function openWhatsNewDialog() {
+  const upd = state.update;
+  if (upd?.available) { showUpdateDialog(upd, true); return; }
+  const version = upd?.version || "0.2.3";
+  const notes = cleanUpdateNotes(upd?.notes);
+  const items = notes.length ? notes : [
+    "Update prompt: ZipRAR now prompts when a newer version is ready, showing What's New with Update now and Later. Later snoozes until a later day, and Check for updates in Settings works anytime.",
+    "Fixed: the update installer download now starts correctly from the update prompt.",
+    "Update checks stay silent when you are offline, and the prompt waits until running jobs finish.",
+  ];
+  Dialog.open({
+    title: `What's new in v${version}`, icon: "i-spark", width: "wide",
+    body: `<p>Highlights of this version of ZipRAR:</p>
+      <div class="d-list">${items.map((n) => `<div class="d-list-item">${esc(n)}</div>`).join("")}</div>`,
+    buttons: [{ label: "Nice", kind: "primary" }],
   });
 }
 function openAboutDialog() {
@@ -2234,7 +2319,7 @@ function openAboutDialog() {
         <h3 style="font-size:18px;margin:8px 0 2px">ZipRAR by CJVFX</h3>
         <p class="muted">A modern archiver that feels familiar.<br>Made by Carl Justine Dagohoy.</p></div>
       <table class="kv">
-        <tr><td>Version</td><td id="about-version">0.2.2</td></tr>
+        <tr><td>Version</td><td id="about-version">0.2.3</td></tr>
         <tr><td>Platform</td><td>Windows 7/8/10/11 + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
         <tr><td>Downloads</td><td id="about-downloads">—</td></tr>

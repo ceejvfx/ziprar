@@ -424,19 +424,17 @@ jobs:
             dist/**/*.deb
           generate_release_notes: true
           body: |
-            ## What's new in v0.2.2
+            ## What's new in v0.2.3
 
-            - **Smooth on big archives** — opening, listing, scrolling and selecting stay responsive even with tens of thousands of files. Archives now open on a background thread, folder sizes are indexed once instead of rescanned on every render, the file list renders in chunks as you scroll, clicks no longer rebuild the whole list, thumbnails load only near the viewport, and extraction progress is throttled so it never floods the window.
-            - **Right-click “Extract here via ZipRAR”** — setup registers Explorer verbs for .zip, .rar, .7z, .tar, .gz, .bz2, .xz and .tgz: “Extract here via ZipRAR”, “Extract to folder via ZipRAR”, “Open with ZipRAR” and “Test archive via ZipRAR”, plus “Add to archive via ZipRAR” on files and folders. Multi-select works in one pass, and extraction runs in the app window with progress, password prompt and overwrite choices. Toggle it anytime in Settings > Integration. (On Windows 11 the classic menu lives under “Show more options”, as with other archivers.)
-            - **Settings fix** — the Integration toggles now reach the backend correctly, so the Explorer menu and file associations apply as shown.
-            - **No demo mode** — the browser demo preview and its seeded sample data are removed; the app always runs against the real backend.
-            - Everything from v0.2.1 remains: Rar installs with ZipRAR (official RARLAB download during setup, `/NORAR` to skip), RAR creation, Windows 7/8/8.1 Legacy builds. Uninstalling ZipRAR never removes Rar.
+            - **Update prompt** — ZipRAR now prompts when a newer version is ready, showing What's New with **Update now** and **Later**. Later snoozes until a later day; **Check for updates** in Settings works anytime and says "You're up to date" when current.
+            - **Update install fix** — the update installer download now starts correctly from the update prompt (it could fail before).
+            - **Quiet by default** — update checks stay silent when you are offline, and the prompt waits until running jobs finish instead of interrupting them.
+            - Everything from v0.2.2 remains: smooth on big archives, right-click "Extract here via ZipRAR", no demo mode, Rar installs with ZipRAR (official RARLAB download during setup, `/NORAR` to skip), RAR creation, Windows 7/8/8.1 Legacy builds. Uninstalling ZipRAR never removes Rar.
 
             ## Downloads
 
-            - **Windows 10/11 (recommended):** `ZipRAR.by.CJVFX_0.2.2_x64-setup.exe`
-            - **Windows 7/8/8.1 64-bit:** `ZipRAR.by.CJVFX_0.2.2_Legacy-x64-setup.exe`
-            - **Windows 7/8/8.1 32-bit:** `ZipRAR.by.CJVFX_0.2.2_Legacy-x86-setup.exe`
+            - **Windows 10/11 (recommended):** `ZipRAR.by.CJVFX_0.2.3_x64-setup.exe`
+            - **Windows 7/8/8.1 64-bit:** `ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe`
+            - **Windows 7/8/8.1 32-bit:** `ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe`
             - **Portable (no install):** `ZipRAR-portable.zip`, `ZipRAR-Legacy-x64-portable.zip`, `ZipRAR-Legacy-x86-portable.zip`
             - **Linux:** AppImage (chmod +x and run) and .deb (Debian/Ubuntu)
-
