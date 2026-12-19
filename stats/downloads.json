@@ -1,19 +1,19 @@
 {
-  "updated": "2026-12-18T09:43:55Z",
-  "total": 79,
-  "windows": 60,
+  "updated": "2026-12-19T09:19:28Z",
+  "total": 82,
+  "windows": 63,
   "linux": 19,
   "latest": {
     "version": "v0.2.3",
-    "count": 17
+    "count": 20
   },
   "perVersion": [
     {
       "version": "v0.2.3",
       "date": "2026-12-18",
-      "windows": 13,
+      "windows": 16,
       "linux": 4,
-      "total": 17
+      "total": 20
     },
     {
       "version": "v0.2.2",
@@ -47,17 +47,17 @@
   "assets": {
     "legacy-portable-x64": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x64-portable.zip",
-      "count": 2,
+      "count": 3,
       "name": "ZipRAR-Legacy-x64-portable.zip"
     },
     "legacy-portable-x86": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x86-portable.zip",
-      "count": 2,
+      "count": 3,
       "name": "ZipRAR-Legacy-x86-portable.zip"
     },
     "portable-zip": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-portable.zip",
-      "count": 2,
+      "count": 3,
       "name": "ZipRAR-portable.zip"
     },
     "appimage": {
@@ -109,6 +109,12 @@
       "date": "2026-12-18",
       "total": 79,
       "windows": 60,
+      "linux": 19
+    },
+    {
+      "date": "2026-12-19",
+      "total": 82,
+      "windows": 63,
       "linux": 19
     }
   ]
