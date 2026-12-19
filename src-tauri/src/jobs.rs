@@ -82,6 +82,12 @@ impl JobManager {
     pub fn finish(&self, id: &str) {
         self.jobs.lock().unwrap().remove(id);
     }
+
+    /// Jobs currently registered (running or paused). The update
+    /// installer must not start while an archive job is active.
+    pub fn active_count(&self) -> usize {
+        self.jobs.lock().unwrap().len()
+    }
 }
 
 /// Progress arrives per decompression chunk; forwarding every chunk

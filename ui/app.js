@@ -21,7 +21,7 @@ function openExternal(url) {
   if (TAURI?.opener?.openUrl) { TAURI.opener.openUrl(url); return; }
   window.open(url, "_blank");
 }
-const APP_VERSION_FALLBACK = "0.2.2";
+const APP_VERSION_FALLBACK = "0.2.4";
 let cachedAppVersion = APP_VERSION_FALLBACK;
 async function getAppVersion() {
   try {
@@ -810,12 +810,14 @@ function handleJobDone(p) {
   finishProgressDialog(p.jobId, p.report);
   const r = p.report || {};
   if (job?.onDone) { const cb = job.onDone; job.onDone = null; cb(r); }
-  if (r.cancelled) toast("Job cancelled", "info");
+  if (job?.kind === "update") handleUpdateJobDone(job, p);
+  else if (r.cancelled) toast("Job cancelled", "info");
   else if (r.ok === false) toast("Job finished with problems — see the report", "error", "Details", () => showJobReport(job, r));
   else if (job?.kind === "dupe") openDupeDialog(r);
   else toast(`${job?.label || "Job"} done`, "ok", "Details", () => showJobReport(job, r));
   refreshStats().then(renderSidebar);
-  if (pendingUpdatePrompt && !jobsRunning()) setTimeout(maybeAutoUpdatePrompt, 600);
+  if (pendingUpdateInstall && !jobsRunning()) setTimeout(tryStartPendingUpdateInstall, 600);
+  else if (pendingUpdatePrompt && !jobsRunning()) setTimeout(maybeAutoUpdatePrompt, 600);
 }
 function showJobReport(job, report) {
   const rows = Object.entries(report || {})
@@ -873,7 +875,13 @@ function openProgressDialog(jobId) {
           setTimeout(() => { const b = card.querySelector('[data-btn-id="pause"]'); if (b) b.textContent = state.jobs.get(progressDlg.jobId)?.state === "paused" ? "Resume" : "Pause"; }, 60);
         } },
       { label: "Cancel job", kind: "destructive", id: "cancel", action: async (c) => {
-          const ok = await confirmDialog({ title: "Cancel this job?", body: "Files already finished stay as they are. The rest will not be processed.", confirmLabel: "Cancel job", destructive: true });
+          const j = state.jobs.get(progressDlg.jobId);
+          const isUpdate = j?.kind === "update";
+          const ok = await confirmDialog({
+            title: isUpdate ? "Cancel the update download?" : "Cancel this job?",
+            body: isUpdate ? "The partial download will be deleted and nothing will be installed. You can update later from Check for updates." : "Files already finished stay as they are. The rest will not be processed.",
+            confirmLabel: isUpdate ? "Cancel download" : "Cancel job", destructive: true,
+          });
           if (ok) jobControl("cancel", progressDlg.jobId);
         } },
     ],
@@ -922,6 +930,7 @@ function finishProgressDialog(jobId, report) {
   entry.close();
   if (report?.cancelled) return;
   if (job?.kind === "dupe") return; // dupe dialog opens from handleJobDone
+  if (job?.kind === "update") return; // update result card opens from handleUpdateJobDone
   showJobReport(job, report);
 }
 
@@ -2038,7 +2047,7 @@ function openSettingsDialog() {
       <div class="tab-page" data-page="about">
         <table class="kv">
           <tr><td>App</td><td>ZipRAR by CJVFX</td></tr>
-          <tr><td>Version</td><td id="st-version">0.2.3</td></tr>
+          <tr><td>Version</td><td id="st-version">0.2.4</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
           <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
@@ -2115,7 +2124,7 @@ function openSettingsDialog() {
         const out = card.querySelector("#st-check-result");
         out.textContent = "Checking…";
         const upd = await checkForUpdate(true);
-        out.textContent = upd?.available ? `v${upd.version} is available.` : (upd ? "You're up to date." : "Could not check right now.");
+        out.textContent = upd?.available ? `v${upd.version} is available.` : upd?.newerWithoutAsset ? `v${upd.version} is out, but no installer for this PC yet.` : (upd ? "You're up to date." : "Could not check right now.");
       };
       fillAppVersion(card.querySelector("#st-version"));
       fillDownloadCount(card.querySelector("#st-downloads"));
@@ -2203,6 +2212,7 @@ const UPDATE_SNOOZE_KEY = "ziprar_update_snooze";
 let updatePromptShown = false;
 let pendingUpdatePrompt = false;
 let updateInstallStarted = false;
+let pendingUpdateInstall = null;
 function todayKey() {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -2248,6 +2258,8 @@ async function checkForUpdate(manual) {
     if (upd?.available) {
       if (manual) showUpdateDialog(upd, true);
       else maybeAutoUpdatePrompt();
+    } else if (manual && upd?.newerWithoutAsset) {
+      toast(`ZipRAR v${upd.version} is out, but its release has no installer for this PC yet. Try again later.`, "info");
     } else if (manual) {
       toast("You're up to date", "ok");
     }
@@ -2278,31 +2290,113 @@ function showUpdateDialog(upd, force) {
     title: `ZipRAR v${upd.version} is available`, icon: "i-spark", width: "wide", stacked: true,
     body: `<p><strong>What's New</strong></p>
       <div class="d-list">${list}</div>
-      <p class="small muted">Update now downloads the right installer for this PC and starts it. Your archives and settings stay as they are.</p>`,
+      <p class="small muted">Update now downloads the update inside ZipRAR, checks it, and starts it — no browser needed. Your archives and settings stay as they are.</p>`,
     buttons: [
-      { label: "Update now", kind: "primary", action: async (c) => {
+      { label: "Update now", kind: "primary", action: (c) => {
           updateInstallStarted = true;
           c();
-          try {
-            const jobId = await call("install_update", { downloadUrl: upd.downloadUrl, assetName: upd.assetName });
-            trackJob(jobId, "update", "Installing update v" + upd.version);
-            openProgressDialog(jobId);
-          } catch (e) { errorDialog("Update failed", String(e?.message || e)); }
+          if (!upd.downloadUrl) {
+            showUpdateError(upd, `The v${upd.version} release has no installer for this PC yet. Try again later.`);
+            return;
+          }
+          if (jobsRunning()) {
+            // The installer replaces files a running job may be
+            // using: start the update as soon as the job ends.
+            pendingUpdateInstall = upd;
+            toast("Update will start when the current job finishes", "info");
+            return;
+          }
+          startUpdateInstall(upd);
         } },
       { label: "Later", kind: "soft", action: (c) => { snoozeUpdate(upd.version); c(); } },
     ],
     onClose: () => { if (!updateInstallStarted) snoozeUpdate(upd.version); },
   });
 }
+async function startUpdateInstall(upd) {
+  try {
+    const jobId = await call("install_update", {
+      downloadUrl: upd.downloadUrl,
+      assetName: upd.assetName,
+      expectedSize: upd.assetSize || null,
+      expectedDigest: upd.assetDigest || null,
+    });
+    const job = trackJob(jobId, "update", "Downloading update v" + upd.version);
+    job.updateInfo = upd;
+    openProgressDialog(jobId);
+  } catch (e) {
+    const msg = String(e?.message || e);
+    if (msg.startsWith("BUSY:") || jobsRunning()) {
+      pendingUpdateInstall = upd;
+      toast("Update will start when the current job finishes", "info");
+      return;
+    }
+    showUpdateError(upd, msg);
+  }
+}
+function tryStartPendingUpdateInstall() {
+  if (!pendingUpdateInstall) return;
+  if (jobsRunning() || Dialog.stack.length > 0) { setTimeout(tryStartPendingUpdateInstall, 800); return; }
+  const upd = pendingUpdateInstall;
+  pendingUpdateInstall = null;
+  startUpdateInstall(upd);
+}
+function handleUpdateJobDone(job, p) {
+  const upd = job.updateInfo || state.update;
+  if (p.ok === false || p.error) {
+    const msg = String(p.error || "The update failed.");
+    if (/cancelled/i.test(msg)) {
+      toast("Update download cancelled", "info");
+      if (upd?.version) snoozeUpdate(upd.version);
+      return;
+    }
+    showUpdateError(upd, msg);
+    return;
+  }
+  const mode = p.report?.updateMode;
+  const body = mode === "portable"
+    ? "The update was downloaded and checked. ZipRAR will now close, apply the update, and reopen with the new version. A backup of the current version is kept in the update folder."
+    : mode === "deb"
+      ? "The update was downloaded and checked, and your software center was opened to install it. Finish the install there, then reopen ZipRAR."
+      : mode === "appimage"
+        ? "The update was downloaded and checked, and the new version has started. This window will close now."
+        : "The update was downloaded and checked, and the installer has started. ZipRAR will close so setup can finish — follow the installer, then open ZipRAR again.";
+  Dialog.open({
+    title: `Update to v${upd?.version || ""} started`, icon: "i-spark", width: "wide", stacked: true,
+    body: `<p>${esc(body)}</p>`,
+    buttons: [{ label: "OK", kind: "primary" }],
+  });
+}
+function showUpdateError(upd, message) {
+  Dialog.open({
+    title: "Update failed", icon: "i-warn", iconKind: "danger", width: "wide", stacked: true,
+    body: `<p>${esc(message)}</p>
+      <p class="small muted">Nothing was installed. Your current version of ZipRAR still works as before.</p>`,
+    buttons: [
+      { label: "Retry", kind: "primary", action: (c) => {
+          c();
+          if (!upd) return;
+          if (jobsRunning()) {
+            pendingUpdateInstall = upd;
+            toast("Update will start when the current job finishes", "info");
+            return;
+          }
+          startUpdateInstall(upd);
+        } },
+      { label: "Later", kind: "soft", action: (c) => { if (upd?.version) snoozeUpdate(upd.version); c(); } },
+    ],
+  });
+}
 function openWhatsNewDialog() {
   const upd = state.update;
   if (upd?.available) { showUpdateDialog(upd, true); return; }
-  const version = upd?.version || "0.2.3";
+  const version = upd?.version || "0.2.4";
   const notes = cleanUpdateNotes(upd?.notes);
   const items = notes.length ? notes : [
-    "Update prompt: ZipRAR now prompts when a newer version is ready, showing What's New with Update now and Later. Later snoozes until a later day, and Check for updates in Settings works anytime.",
-    "Fixed: the update installer download now starts correctly from the update prompt.",
-    "Update checks stay silent when you are offline, and the prompt waits until running jobs finish.",
+    "True in-app updates: Update now downloads the update inside ZipRAR with progress and Cancel, verifies it (size and SHA-256), then starts the installer — no browser needed.",
+    "If an update download fails, ZipRAR now says so plainly and offers Retry. Partial or damaged downloads are deleted and never installed.",
+    "Portable copies update from the portable package and restart in place, keeping a backup of the previous version.",
+    "Updates wait until running archive jobs finish instead of interrupting them.",
   ];
   Dialog.open({
     title: `What's new in v${version}`, icon: "i-spark", width: "wide",
@@ -2319,7 +2413,7 @@ function openAboutDialog() {
         <h3 style="font-size:18px;margin:8px 0 2px">ZipRAR by CJVFX</h3>
         <p class="muted">A modern archiver that feels familiar.<br>Made by Carl Justine Dagohoy.</p></div>
       <table class="kv">
-        <tr><td>Version</td><td id="about-version">0.2.3</td></tr>
+        <tr><td>Version</td><td id="about-version">0.2.4</td></tr>
         <tr><td>Platform</td><td>Windows 7/8/10/11 + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
         <tr><td>Downloads</td><td id="about-downloads">—</td></tr>

@@ -6,18 +6,26 @@ A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** �
 
 ## Download
 
-Get v0.2.3 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.3) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
+Get v0.2.4 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.4) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
 
 | Platform | Download | Notes |
 |---|---|---|
-| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.3_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
-| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
-| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.3_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_amd64.AppImage) | `chmod +x` and run. |
-| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.3_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_amd64.deb) | Installs with your package manager. |
+| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.4_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
+| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.4_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.4_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
+| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.4_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_amd64.AppImage) | `chmod +x` and run. |
+| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.4_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_amd64.deb) | Installs with your package manager. |
+
+## What's new in v0.2.4
+
+- **True in-app updates** — **Update now** downloads the update inside ZipRAR with progress and Cancel, verifies it against the release (size and SHA-256), then starts the installer from the app. No browser is ever opened.
+- **Honest update failures** — if a download fails, is interrupted, or does not pass verification, ZipRAR says so plainly and offers **Retry**. Partial or damaged downloads are deleted and never installed.
+- **Portable copies update in place** — portable builds download the portable package, apply it over their own folder with a backup of the previous version, and reopen with the new version.
+- **Updates never interrupt your work** — the update waits until running archive jobs finish before it starts, and ZipRAR closes itself so the installer can finish cleanly.
+- Everything from v0.2.3 remains: update prompt with What's New and **Update now** / **Later**, smooth big archives, right-click "Extract here via ZipRAR", no demo mode, Rar installs with ZipRAR.
 
 ## What's new in v0.2.3
 
