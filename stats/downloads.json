@@ -1,13 +1,20 @@
 {
-  "updated": "2026-12-19T09:19:28Z",
-  "total": 82,
-  "windows": 63,
-  "linux": 19,
+  "updated": "2026-12-20T09:28:36Z",
+  "total": 93,
+  "windows": 72,
+  "linux": 21,
   "latest": {
-    "version": "v0.2.3",
-    "count": 20
+    "version": "v0.2.4",
+    "count": 10
   },
   "perVersion": [
+    {
+      "version": "v0.2.4",
+      "date": "2026-12-19",
+      "windows": 8,
+      "linux": 2,
+      "total": 10
+    },
     {
       "version": "v0.2.3",
       "date": "2026-12-18",
@@ -25,9 +32,9 @@
     {
       "version": "v0.2.1",
       "date": "2026-12-14",
-      "windows": 19,
+      "windows": 20,
       "linux": 4,
-      "total": 23
+      "total": 24
     },
     {
       "version": "v0.2.0",
@@ -46,44 +53,44 @@
   ],
   "assets": {
     "legacy-portable-x64": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x64-portable.zip",
-      "count": 3,
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-Legacy-x64-portable.zip",
+      "count": 1,
       "name": "ZipRAR-Legacy-x64-portable.zip"
     },
     "legacy-portable-x86": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-Legacy-x86-portable.zip",
-      "count": 3,
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-Legacy-x86-portable.zip",
+      "count": 1,
       "name": "ZipRAR-Legacy-x86-portable.zip"
     },
     "portable-zip": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR-portable.zip",
-      "count": 3,
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-portable.zip",
+      "count": 2,
       "name": "ZipRAR-portable.zip"
     },
     "appimage": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_amd64.AppImage",
-      "count": 2,
-      "name": "ZipRAR.by.CJVFX_0.2.3_amd64.AppImage"
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_amd64.AppImage",
+      "count": 1,
+      "name": "ZipRAR.by.CJVFX_0.2.4_amd64.AppImage"
     },
     "deb": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_amd64.deb",
-      "count": 2,
-      "name": "ZipRAR.by.CJVFX_0.2.3_amd64.deb"
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_amd64.deb",
+      "count": 1,
+      "name": "ZipRAR.by.CJVFX_0.2.4_amd64.deb"
     },
     "legacy-setup-exe-x64": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe",
-      "count": 2,
-      "name": "ZipRAR.by.CJVFX_0.2.3_Legacy-x64-setup.exe"
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_Legacy-x64-setup.exe",
+      "count": 1,
+      "name": "ZipRAR.by.CJVFX_0.2.4_Legacy-x64-setup.exe"
     },
     "legacy-setup-exe-x86": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe",
-      "count": 2,
-      "name": "ZipRAR.by.CJVFX_0.2.3_Legacy-x86-setup.exe"
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_Legacy-x86-setup.exe",
+      "count": 1,
+      "name": "ZipRAR.by.CJVFX_0.2.4_Legacy-x86-setup.exe"
     },
     "setup-exe": {
-      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.3/ZipRAR.by.CJVFX_0.2.3_x64-setup.exe",
-      "count": 3,
-      "name": "ZipRAR.by.CJVFX_0.2.3_x64-setup.exe"
+      "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_x64-setup.exe",
+      "count": 2,
+      "name": "ZipRAR.by.CJVFX_0.2.4_x64-setup.exe"
     }
   },
   "history": [
@@ -116,6 +123,12 @@
       "total": 82,
       "windows": 63,
       "linux": 19
+    },
+    {
+      "date": "2026-12-20",
+      "total": 93,
+      "windows": 72,
+      "linux": 21
     }
   ]
 }
