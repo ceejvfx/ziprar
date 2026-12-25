@@ -1,19 +1,19 @@
 {
-  "updated": "2026-12-24T10:30:36Z",
-  "total": 101,
-  "windows": 79,
+  "updated": "2026-12-25T10:41:34Z",
+  "total": 102,
+  "windows": 80,
   "linux": 22,
   "latest": {
     "version": "v0.2.4",
-    "count": 18
+    "count": 19
   },
   "perVersion": [
     {
       "version": "v0.2.4",
       "date": "2026-12-19",
-      "windows": 15,
+      "windows": 16,
       "linux": 3,
-      "total": 18
+      "total": 19
     },
     {
       "version": "v0.2.3",
@@ -64,7 +64,7 @@
     },
     "portable-zip": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-portable.zip",
-      "count": 3,
+      "count": 4,
       "name": "ZipRAR-portable.zip"
     },
     "appimage": {
@@ -152,6 +152,12 @@
       "date": "2026-12-24",
       "total": 101,
       "windows": 79,
+      "linux": 22
+    },
+    {
+      "date": "2026-12-25",
+      "total": 102,
+      "windows": 80,
       "linux": 22
     }
   ]
