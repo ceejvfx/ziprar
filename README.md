@@ -2,22 +2,33 @@
 
 # ZipRAR by CJVFX
 
-A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** — Carl Justine Dagohoy's own take on the classic archiver: familiar WinRAR-style layout, a Windows 11 Fluent design, and features the classics don't have.
+A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** — Carl Justine Dagohoy's own take on the classic archiver: familiar WinRAR-style layout, the CJVFX AMOLED Purple Dark design, and features the classics don't have.
 
 ## Download
 
-Get v0.2.4 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.2.4) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
+Get v0.3.1 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0.3.1) page. Pick the build for your Windows version: the **standard build** for Windows 10/11, or the **Legacy build** for Windows 7 SP1, 8 and 8.1. Most PCs: 64-bit — choose a 32-bit Legacy download only if your PC runs 32-bit Windows.
 
 | Platform | Download | Notes |
 |---|---|---|
-| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.2.4_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
-| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.4_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.2.4_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
-| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
-| Linux (any distro) | [ZipRAR.by.CJVFX_0.2.4_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_amd64.AppImage) | `chmod +x` and run. |
-| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.2.4_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.2.4/ZipRAR.by.CJVFX_0.2.4_amd64.deb) | Installs with your package manager. |
+| Windows 10 / 11 | [ZipRAR.by.CJVFX_0.3.1_x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_x64-setup.exe) | Recommended. Standard installer (64-bit); WebView2 bootstrapper included. |
+| Windows 10 / 11 | [ZipRAR-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR-portable.zip) | Portable, no install; settings stay beside the exe. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.3.1_Legacy-x64-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_Legacy-x64-setup.exe) | Legacy installer, 64-bit. Most PCs: 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR.by.CJVFX_0.3.1_Legacy-x86-setup.exe](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_Legacy-x86-setup.exe) | Legacy installer, 32-bit (32-bit PCs only). |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x64-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR-Legacy-x64-portable.zip) | Legacy portable, 64-bit. |
+| Windows 7 / 8 / 8.1 — Legacy | [ZipRAR-Legacy-x86-portable.zip](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR-Legacy-x86-portable.zip) | Legacy portable, 32-bit. |
+| Linux (any distro) | [ZipRAR.by.CJVFX_0.3.1_amd64.AppImage](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_amd64.AppImage) | `chmod +x` and run. |
+| Debian / Ubuntu | [ZipRAR.by.CJVFX_0.3.1_amd64.deb](https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_amd64.deb) | Installs with your package manager. |
+
+## What's new in v0.3.1
+- Fixed in-app update failing with "missing required key downloadUrl": the updater now accepts both `downloadUrl` and `download_url` argument spellings on Windows and Linux, so Update now works from previous versions. If you are on v0.2.4 or older and Update now still errors, install this release once over your current copy — settings and archives stay as they are — and in-app updates work from then on.
+
+## What's new in v0.3.0 (previous release)
+
+- **CJVFX board redesign** — AMOLED Purple Dark theme (light theme included, readable, same screen on switch), sidebar navigation: Home, Create Archive, Extract Archive, Game Pack, Dupe Scan, Send-to-Phone, Settings, About, with the stacked-archive home hero: Create. Extract. Manage.
+- **Archive View toolbar** — Open, Extract, Add, Test, Delete, More. Every previous command (View, Info/Properties, Convert, Repair, Comment, Search, Checksum, Benchmark, Scheduler, Mount, Defender/ClamAV scan, Export) lives under More; keyboard shortcuts are unchanged.
+- **Background progress** — big percentage, estimated time, current file, Pause / Cancel / Run in background.
+- **Right-click menu** — Open, Extract Here, Extract to folder, Add to Archive, Scan with Dupe Scan, Send to Phone, Properties (in-app menu; Explorer verbs unchanged).
+- All archive functions from v0.2.4 remain, including verified true in-app updates.
 
 ## What's new in v0.2.4
 
@@ -51,8 +62,8 @@ Get v0.2.4 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0
 - **Create RAR archives** using RARLAB's Rar — setup can download it from rarlab.com during install (free trial; ZipRAR never bundles it), and ZipRAR detects `rar.exe` automatically
 - **Windows 7 to 11**: standard build for Windows 10/11, Legacy build (64-bit + 32-bit) for Windows 7 SP1, 8 and 8.1
 - **Low-space extraction** (the Hatch signature): the ZIP shrinks as it extracts, so a nearly full drive can still open big archives — each file is CRC-verified before the archive is truncated, and any failure stops safely
-- Familiar layout: menu bar, Add / Extract To / Test / View / Delete toolbar, file table, right-click "Extract Here" — WinRAR users feel at home immediately
-- Modern dialogs everywhere, light/dark themes that follow your system
+- Sidebar navigation with an Open / Extract / Add / Test / Delete / More archive toolbar and file table — WinRAR users feel at home immediately
+- Modern animated dialogs everywhere; Purple Dark by default, readable light theme, or follow your system
 - Game Pack backups with SHA-256 manifest verification
 - Duplicate scan with a strict rule: only same name **and** same content counts as a duplicate
 - Send to phone over WiFi with a QR code, watch-folder auto-extract, backup scheduler, checksums, benchmark, self-extracting archives, command line
