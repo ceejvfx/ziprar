@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 const REPO: &str = "ceejvfx/ziprar";
@@ -455,15 +455,86 @@ fn update_dir() -> std::path::PathBuf {
     std::env::temp_dir().join("ziprar-update")
 }
 
+
+/// Arguments for `install_update`, accepting BOTH camelCase
+/// (`downloadUrl`, what the current UI sends) and snake_case
+/// (`download_url`, what older UI builds sent) for every field.
+/// v0.2.4's updater failed with "missing required key
+/// downloadUrl" because the two sides disagreed on spelling and
+/// an undefined value dropped the key entirely; accepting both
+/// spellings (and merging when both are present) makes that
+/// class of failure impossible on every platform.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallUpdateArgs {
+    pub download_url: String,
+    pub asset_name: String,
+    pub expected_size: Option<u64>,
+    pub expected_digest: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct InstallUpdateArgsRaw {
+    #[serde(default)]
+    download_url: Option<String>,
+    #[serde(default, rename = "downloadUrl")]
+    download_url_camel: Option<String>,
+    #[serde(default)]
+    asset_name: Option<String>,
+    #[serde(default, rename = "assetName")]
+    asset_name_camel: Option<String>,
+    #[serde(default)]
+    expected_size: Option<u64>,
+    #[serde(default, rename = "expectedSize")]
+    expected_size_camel: Option<u64>,
+    #[serde(default)]
+    expected_digest: Option<String>,
+    #[serde(default, rename = "expectedDigest")]
+    expected_digest_camel: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for InstallUpdateArgs {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = InstallUpdateArgsRaw::deserialize(deserializer)?;
+        let download_url = raw
+            .download_url
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| raw.download_url_camel.filter(|v| !v.trim().is_empty()))
+            .ok_or_else(|| {
+                serde::de::Error::custom(
+                    "missing update download address (downloadUrl/download_url)",
+                )
+            })?;
+        let asset_name = raw
+            .asset_name
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| raw.asset_name_camel.filter(|v| !v.trim().is_empty()))
+            .ok_or_else(|| {
+                serde::de::Error::custom("missing update file name (assetName/asset_name)")
+            })?;
+        Ok(InstallUpdateArgs {
+            download_url,
+            asset_name,
+            expected_size: raw.expected_size.or(raw.expected_size_camel),
+            expected_digest: raw.expected_digest.or(raw.expected_digest_camel),
+        })
+    }
+}
+
 #[tauri::command]
 pub fn install_update(
     app: AppHandle,
     state: tauri::State<crate::state::AppState>,
-    download_url: String,
-    asset_name: String,
-    expected_size: Option<u64>,
-    expected_digest: Option<String>,
+    args: InstallUpdateArgs,
 ) -> Result<String, String> {
+    let InstallUpdateArgs {
+        download_url,
+        asset_name,
+        expected_size,
+        expected_digest,
+    } = args;
     // Validate before any job starts so bad input fails plainly.
     validate_download_url(&download_url)?;
     let safe_name = sanitize_asset_name(&asset_name)?;
@@ -789,6 +860,60 @@ mod update_install_tests {
         assert!(sanitize_asset_name("").is_err());
         assert!(sanitize_asset_name("notes.txt").is_err());
         assert!(sanitize_asset_name("..").is_err());
+    }
+
+
+    #[test]
+    fn install_update_args_accept_camel_case() {
+        let args: InstallUpdateArgs = serde_json::from_value(serde_json::json!({
+            "downloadUrl": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/x.exe",
+            "assetName": "x.exe",
+            "expectedSize": 123,
+            "expectedDigest": "sha256:abc"
+        }))
+        .unwrap();
+        assert!(args.download_url.ends_with("/x.exe"));
+        assert_eq!(args.asset_name, "x.exe");
+        assert_eq!(args.expected_size, Some(123));
+        assert_eq!(args.expected_digest.as_deref(), Some("sha256:abc"));
+    }
+
+    #[test]
+    fn install_update_args_accept_snake_case() {
+        // The exact spelling older UI builds used; this used to
+        // fail with "missing required key downloadUrl".
+        let args: InstallUpdateArgs = serde_json::from_value(serde_json::json!({
+            "download_url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/x.exe",
+            "asset_name": "x.exe",
+            "expected_size": 123,
+            "expected_digest": "sha256:abc"
+        }))
+        .unwrap();
+        assert!(args.download_url.ends_with("/x.exe"));
+        assert_eq!(args.asset_name, "x.exe");
+        assert_eq!(args.expected_size, Some(123));
+    }
+
+    #[test]
+    fn install_update_args_accept_both_spellings_and_reject_missing() {
+        let args: InstallUpdateArgs = serde_json::from_value(serde_json::json!({
+            "downloadUrl": "https://github.com/a.exe",
+            "download_url": "https://github.com/a.exe",
+            "assetName": "a.exe",
+            "asset_name": "a.exe",
+            "expectedSize": null,
+            "expectedDigest": null
+        }))
+        .unwrap();
+        assert_eq!(args.asset_name, "a.exe");
+        assert_eq!(args.expected_size, None);
+        let missing: Result<InstallUpdateArgs, _> =
+            serde_json::from_value(serde_json::json!({ "assetName": "a.exe" }));
+        assert!(missing.is_err());
+        let empty: Result<InstallUpdateArgs, _> = serde_json::from_value(
+            serde_json::json!({ "downloadUrl": "", "assetName": "a.exe" }),
+        );
+        assert!(empty.is_err());
     }
 
     #[test]
