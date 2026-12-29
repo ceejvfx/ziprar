@@ -21,7 +21,7 @@ function openExternal(url) {
   if (TAURI?.opener?.openUrl) { TAURI.opener.openUrl(url); return; }
   window.open(url, "_blank");
 }
-const APP_VERSION_FALLBACK = "0.2.4";
+const APP_VERSION_FALLBACK = "0.3.1";
 let cachedAppVersion = APP_VERSION_FALLBACK;
 async function getAppVersion() {
   try {
@@ -30,10 +30,10 @@ async function getAppVersion() {
   } catch (e) { /* keep fallback */ }
   return cachedAppVersion;
 }
-function fillAppVersion(el) {
+function fillAppVersion(el, prefix) {
   if (!el) return;
-  el.textContent = cachedAppVersion;
-  getAppVersion().then((v) => { if (el.isConnected) el.textContent = v; });
+  el.textContent = (prefix || "") + cachedAppVersion;
+  getAppVersion().then((v) => { if (el.isConnected) el.textContent = (prefix || "") + v; });
 }
 function onEvent(name, handler) {
   if (listenFn) listenFn(name, (e) => handler(e.payload));
@@ -101,7 +101,7 @@ function iconSvg(name, cls) { return `<svg class="ic ${cls || ""}"><use href="#$
 
 /* ---------------- State ---------------- */
 const DEFAULT_SETTINGS = {
-  theme: "auto",            // auto | light | dark
+  theme: "dark",            // dark (Purple Dark, board default) | light | auto
   view: "table",            // table | grid
   sidebar: true,
   smartExtract: true,
@@ -141,6 +141,7 @@ const state = {
   update: null,
   stats: null,
   lastClicked: null,   // for shift-select anchor (index into visible rows)
+  screen: "home",      // home (hero) | archive — archive stays loaded on Home
 };
 
 /* ---------------- Toasts ---------------- */
@@ -464,9 +465,9 @@ function renderSidebar() {
     : `<li class="side-empty">Star an archive to pin it here.</li>`;
   $$("#recent-list [data-open], #favorite-list [data-open]").forEach((li) => li.onclick = () => openArchive(li.dataset.open));
   const mr = $("#menu-recents");
-  mr.innerHTML = state.recents.slice(0, 6).map((r) => `<button data-open="${esc(r.path)}"><span class="menu-recent-name">${esc(r.name)}</span></button>`).join("") ||
+  if (mr) mr.innerHTML = state.recents.slice(0, 6).map((r) => `<button data-open="${esc(r.path)}"><span class="menu-recent-name">${esc(r.name)}</span></button>`).join("") ||
     `<button disabled>No recent archives</button>`;
-  $$("#menu-recents [data-open]").forEach((b) => b.onclick = () => { closeMenus(); openArchive(b.dataset.open); });
+  if (mr) $$("#menu-recents [data-open]").forEach((b) => b.onclick = () => { closeMenus(); openArchive(b.dataset.open); });
   const ss = $("#side-stats");
   if (state.stats) {
     ss.innerHTML = `<h3>${iconSvg("i-zap", "sm")} Your space saved</h3>
@@ -502,7 +503,12 @@ function rowHtmlGrid(r, i) {
     </div>`;
 }
 function renderContent() {
-  const has = !!state.archive;
+  const has = !!state.archive && state.screen !== "home";
+  $$(".nav-item").forEach((b) => {
+    const on = b.dataset.nav === (has ? "extract" : "home") && (b.dataset.nav === "home" || !!state.archive);
+    b.classList.toggle("active", b.dataset.nav === "home" ? !has : false);
+    if (b.dataset.nav === "home") b.setAttribute("aria-current", !has ? "page" : "false");
+  });
   $("#welcome").hidden = has;
   $("#table-wrap").style.display = has && state.view === "table" ? "" : "none";
   $("#grid-wrap").hidden = !(has && state.view === "grid");
@@ -700,6 +706,7 @@ async function openArchive(path, password) {
       return openArchive(path, pw);
     }
     state.archive = { ...info, path: info.path || path, name: baseName(info.path || path) };
+    state.screen = "archive";
     state.index = buildFolderIndex(state.archive.entries || []);
     state.thumbCache.clear();
     state.password = password || "";
@@ -721,7 +728,7 @@ async function openArchive(path, password) {
 async function pickAndOpen() {
   try {
     const files = await call("pick_files", { multiple: false, directory: false });
-    if (files?.length) openArchive(files[0]);
+    if (files?.length) await openArchive(files[0]);
   } catch (e) { errorDialog("Open failed", String(e?.message || e)); }
 }
 function closeArchive() {
@@ -838,13 +845,19 @@ function showContextMenu(x, y) {
   menu.className = "menu-drop";
   menu.style.cssText = `display:block;position:fixed;left:${x}px;top:${y}px;z-index:90`;
   menu.id = "ctx-menu";
+  const selName = baseName(Array.from(state.selection)[0] || state.archive?.name || "archive").replace(/\.[^.]+$/, "");
   menu.innerHTML = `
-    <button data-cact="extract">Extract selected…</button>
-    <button data-cact="view">View</button>
-    <button data-cact="delete">Delete entries</button>
+    <button data-cact="view">${iconSvg("i-eye")} Open</button>
+    <button data-cact="extract-here">${iconSvg("i-extract")} Extract Here</button>
+    <button data-cact="extract">${iconSvg("i-extract")} Extract to &ldquo;${esc(selName)}&rdquo;</button>
+    <button data-cact="add">${iconSvg("i-add")} Add to Archive…</button>
     <div class="menu-sep"></div>
-    <button data-cact="test">Test archive</button>
-    <button data-cact="info">Archive info</button>`;
+    <button data-cact="dupe">${iconSvg("i-search")} Scan with Dupe Scan</button>
+    <button data-cact="phone">${iconSvg("i-phone")} Send to Phone</button>
+    <div class="menu-sep"></div>
+    <button data-cact="test">${iconSvg("i-test")} Test archive</button>
+    <button data-cact="delete">${iconSvg("i-trash")} Delete entries</button>
+    <button data-cact="info">${iconSvg("i-info")} Properties</button>`;
   document.body.appendChild(menu);
   $$("[data-cact]", menu).forEach((b) => b.onclick = () => { menu.remove(); doAction(b.dataset.cact); });
   setTimeout(() => document.addEventListener("mousedown", function h(e) {
@@ -863,18 +876,20 @@ function openProgressDialog(jobId) {
   const job = state.jobs.get(jobId);
   const entry = Dialog.open({
     title: job?.label || "Working…", icon: "i-zap", dismissible: false, width: "wide",
-    body: `<div class="prog-file" id="prog-file">Starting…</div>
-           <div class="progress big"><div id="prog-bar" style="width:0%"></div></div>
+    body: `<div class="prog-hero"><img src="ziprar-icon.png" alt=""><div>
+             <div class="prog-pct" id="prog-pct">0%</div>
+             <div class="prog-file" id="prog-file">Starting…</div></div></div>
+           <div class="progress big" role="progressbar" aria-label="Job progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog-track"><div id="prog-bar" style="width:0%"></div></div>
            <div class="prog-meta" id="prog-meta"></div>
            <div class="queue-list" id="prog-queue"></div>`,
     buttons: [
-      { label: "Hide", kind: "soft", id: "hide", action: (c) => { progressDlg = null; c(); toast("Working in the background — see the Jobs panel below", "info"); } },
+      { label: "Run in background", kind: "soft", id: "hide", action: (c) => { progressDlg = null; c(); toast("Working in the background — see the Jobs panel below", "info"); } },
       { label: "Pause", kind: "soft", id: "pause", action: (c, card) => {
           const j = state.jobs.get(progressDlg.jobId);
           jobControl(j?.state === "paused" ? "resume" : "pause", progressDlg.jobId);
           setTimeout(() => { const b = card.querySelector('[data-btn-id="pause"]'); if (b) b.textContent = state.jobs.get(progressDlg.jobId)?.state === "paused" ? "Resume" : "Pause"; }, 60);
         } },
-      { label: "Cancel job", kind: "destructive", id: "cancel", action: async (c) => {
+      { label: "Cancel", kind: "destructive", id: "cancel", action: async (c) => {
           const j = state.jobs.get(progressDlg.jobId);
           const isUpdate = j?.kind === "update";
           const ok = await confirmDialog({
@@ -899,6 +914,9 @@ function updateProgressDialog(jobId, force) {
   const pct = job.totalBytes ? Math.round((job.doneBytes / job.totalBytes) * 100) : 0;
   const bar = card.querySelector("#prog-bar");
   if (bar) bar.style.width = pct + "%";
+  const pctEl = card.querySelector("#prog-pct");
+  if (pctEl) pctEl.textContent = pct + "%";
+  card.querySelector("#prog-track")?.setAttribute("aria-valuenow", String(pct));
   const fileEl = card.querySelector("#prog-file");
   if (fileEl) fileEl.textContent = job.state === "paused" ? "Paused" : (job.currentFile || "Working…");
   const meta = card.querySelector("#prog-meta");
@@ -972,9 +990,10 @@ function openExtractDialog(opts) {
   const selCount = state.selection.size;
   const defaultDest = s.extractDest || dirName(state.archive.path);
   Dialog.open({
-    title: "Extract", icon: "i-extract", width: "wide",
+    title: "Extract Archive", icon: "i-extract", width: "wide",
     body: `
-      <div class="field"><label class="f-label">Destination folder</label>
+      <div class="field"><label class="f-label">Archive</label><div class="src-item">${iconSvg("i-archive")}<span class="sp" title="${esc(state.archive.path)}">${esc(state.archive.path)}</span></div></div>
+      <div class="field"><label class="f-label">Extract to</label>
         <div class="input-row"><input class="text-input" id="ex-dest" value="${esc(defaultDest)}">
         <button class="btn soft small" id="ex-browse">Browse…</button></div></div>
       <div class="field"><label class="f-label">What to extract</label>
@@ -1005,7 +1024,7 @@ function openExtractDialog(opts) {
       </div>`,
     buttons: [
       { label: "Cancel", kind: "soft" },
-      { label: "Extract", kind: "primary", action: async (c, card) => {
+      { label: "Extract Now", kind: "primary", action: async (c, card) => {
           const dest = card.querySelector("#ex-dest").value.trim();
           if (!dest) { toast("Choose a destination folder", "error"); return; }
           const scope = card.querySelector("#ex-scope .on")?.dataset.scope || "all";
@@ -1195,8 +1214,9 @@ function openCreateDialog(prefillSources) {
   const syncOut = (card) => {
     const fmt = card.querySelector("#cr-format .on")?.dataset.f || "zip";
     const ext = fmt === "sfx" ? "exe" : fmt;
-    const dir = sources.length ? dirName(sources[0]) : "C:\\Users\\Carl\\Desktop";
-    card.querySelector("#cr-out").value = `${dir}\\${card.querySelector("#cr-name").value || "Archive"}.${ext}`;
+    const dir = sources.length ? dirName(sources[0]) : "";
+    const sep = dir.includes("\\") ? "\\" : "/";
+    card.querySelector("#cr-out").value = (dir ? dir + sep : "") + `${card.querySelector("#cr-name").value || "Archive"}.${ext}`;
     // SFX takes only sources/out/level/password — hide split, comment, verify/manifest.
     const isSfx = fmt === "sfx";
     card.querySelector("#cr-split-field").style.display = isSfx ? "none" : "";
@@ -1209,7 +1229,7 @@ function openCreateDialog(prefillSources) {
     if (isRar) refreshRarStatus(card.querySelector("#cr-rar-status"));
   };
   Dialog.open({
-    title: "Create archive", icon: "i-add", width: "wide",
+    title: "Create Archive", icon: "i-add", width: "wide",
     body: `
       <div class="field"><label class="f-label">Files and folders</label>
         <div class="src-list" id="cr-sources"></div>
@@ -1226,9 +1246,9 @@ function openCreateDialog(prefillSources) {
         <input type="hidden" id="cr-out"></div>
       <div class="field"><label class="f-label">Format</label>
         <div class="radio-row" id="cr-format">
-          <button class="radio-pill ${s.format === "zip" ? "on" : ""}" data-f="zip">ZIP</button>
+          <button class="radio-pill ${s.format === "zip" ? "on" : ""}" data-f="zip">ZIP (best compatibility)</button>
           <button class="radio-pill ${s.format === "7z" ? "on" : ""}" data-f="7z">7z (smaller)</button>
-          <button class="radio-pill ${s.format === "rar" ? "on" : ""}" data-f="rar">RAR</button>
+          <button class="radio-pill ${s.format === "rar" ? "on" : ""}" data-f="rar">RAR (better compression)</button>
           <button class="radio-pill" data-f="sfx">Self-extracting (.exe)</button>
         </div>
         <div class="info-box" id="cr-rar-note" hidden>${iconSvg("i-info")}<span>RAR creation uses <strong>RARLAB's Rar</strong> on your PC (free 40-day trial, then a licence is required by RARLAB). ZipRAR never bundles it. <span id="cr-rar-status">Checking for Rar…</span></span></div>
@@ -1262,7 +1282,7 @@ function openCreateDialog(prefillSources) {
       </div>`,
     buttons: [
       { label: "Cancel", kind: "soft" },
-      { label: "Create archive", kind: "primary", action: async (c, card) => {
+      { label: "Create Archive", kind: "primary", action: async (c, card) => {
           if (!sources.length) { toast("Add at least one file or folder", "error"); return; }
           const pw = card.querySelector("#cr-pw").value;
           if (pw && pw !== card.querySelector("#cr-pw2").value) { toast("Passwords do not match", "error"); card.querySelector("#cr-pw2").focus(); return; }
@@ -2024,7 +2044,7 @@ function openSettingsDialog() {
           <div class="radio-row" id="st-theme">
             <button class="radio-pill ${s.theme === "auto" ? "on" : ""}" data-t="auto">Follow system</button>
             <button class="radio-pill ${s.theme === "light" ? "on" : ""}" data-t="light">Light</button>
-            <button class="radio-pill ${s.theme === "dark" ? "on" : ""}" data-t="dark">Dark</button>
+            <button class="radio-pill ${s.theme === "dark" ? "on" : ""}" data-t="dark">Purple Dark</button>
           </div>
           <div class="f-hint">Applies immediately so you can see it. The sun/moon button in the title bar switches quickly too.</div></div>
         <div class="field"><label class="f-label">Default view</label>
@@ -2047,7 +2067,7 @@ function openSettingsDialog() {
       <div class="tab-page" data-page="about">
         <table class="kv">
           <tr><td>App</td><td>ZipRAR by CJVFX</td></tr>
-          <tr><td>Version</td><td id="st-version">0.2.4</td></tr>
+          <tr><td>Version</td><td id="st-version">—</td></tr>
           <tr><td>Made by</td><td>Carl Justine Dagohoy (CJVFX)</td></tr>
           <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST and more</td></tr>
           <tr><td>Downloads</td><td id="st-downloads">—</td></tr>
@@ -2250,9 +2270,43 @@ function cleanUpdateNotes(notes) {
   }
   return items;
 }
+
+/* Update info/args casing: the backend serializes camelCase
+   (downloadUrl) but older builds used snake_case (download_url),
+   which left upd.downloadUrl undefined and made install_update
+   fail with "missing required key downloadUrl". Normalize every
+   check_update reply to camelCase, and send BOTH spellings to
+   install_update (the backend accepts and merges either). */
+function normalizeUpdateInfo(upd) {
+  if (!upd || typeof upd !== "object") return upd;
+  const pick = (camel, snake) => (upd[camel] !== undefined && upd[camel] !== null && upd[camel] !== "" ? upd[camel] : upd[snake]);
+  return {
+    ...upd,
+    downloadUrl: pick("downloadUrl", "download_url") || "",
+    assetName: pick("assetName", "asset_name") || "",
+    assetSize: pick("assetSize", "asset_size") || 0,
+    assetDigest: pick("assetDigest", "asset_digest") || "",
+    newerWithoutAsset: !!(upd.newerWithoutAsset ?? upd.newer_without_asset),
+  };
+}
+function updateInstallArgs(upd) {
+  const u = normalizeUpdateInfo(upd) || {};
+  return {
+    args: {
+      downloadUrl: u.downloadUrl,
+      download_url: u.downloadUrl,
+      assetName: u.assetName,
+      asset_name: u.assetName,
+      expectedSize: u.assetSize || null,
+      expected_size: u.assetSize || null,
+      expectedDigest: u.assetDigest || null,
+      expected_digest: u.assetDigest || null,
+    },
+  };
+}
 async function checkForUpdate(manual) {
   try {
-    const upd = await call("check_update", { beta: state.settings.betaChannel });
+    const upd = normalizeUpdateInfo(await call("check_update", { beta: state.settings.betaChannel }));
     state.update = upd;
     renderTitlebar();
     if (upd?.available) {
@@ -2315,12 +2369,7 @@ function showUpdateDialog(upd, force) {
 }
 async function startUpdateInstall(upd) {
   try {
-    const jobId = await call("install_update", {
-      downloadUrl: upd.downloadUrl,
-      assetName: upd.assetName,
-      expectedSize: upd.assetSize || null,
-      expectedDigest: upd.assetDigest || null,
-    });
+    const jobId = await call("install_update", updateInstallArgs(upd));
     const job = trackJob(jobId, "update", "Downloading update v" + upd.version);
     job.updateInfo = upd;
     openProgressDialog(jobId);
@@ -2390,13 +2439,14 @@ function showUpdateError(upd, message) {
 function openWhatsNewDialog() {
   const upd = state.update;
   if (upd?.available) { showUpdateDialog(upd, true); return; }
-  const version = upd?.version || "0.2.4";
+  const version = upd?.version || cachedAppVersion;
   const notes = cleanUpdateNotes(upd?.notes);
   const items = notes.length ? notes : [
-    "True in-app updates: Update now downloads the update inside ZipRAR with progress and Cancel, verifies it (size and SHA-256), then starts the installer — no browser needed.",
-    "If an update download fails, ZipRAR now says so plainly and offers Retry. Partial or damaged downloads are deleted and never installed.",
-    "Portable copies update from the portable package and restart in place, keeping a backup of the previous version.",
-    "Updates wait until running archive jobs finish instead of interrupting them.",
+    "New CJVFX board design: AMOLED Purple Dark theme, sidebar navigation (Home, Create Archive, Extract Archive, Game Pack, Dupe Scan, Send-to-Phone, Settings, About) and the stacked-archive home screen.",
+    "Archive View toolbar is now Open, Extract, Add, Test, Delete and More — every previous command is still there under More.",
+    "Background progress now shows a big percentage, estimated time and current file, with Pause, Cancel and Run in background.",
+    "Light theme stays readable and switching themes keeps you on the same screen. Your saved theme choice is kept.",
+    "All archive functions are unchanged: ZIP/RAR/7z/TAR create and extract, low-space mode, Game Pack, Dupe Scan, Send-to-Phone and verified in-app updates.",
   ];
   Dialog.open({
     title: `What's new in v${version}`, icon: "i-spark", width: "wide",
@@ -2411,15 +2461,23 @@ function openAboutDialog() {
     body: `<div style="text-align:center;padding:6px 0 2px">
         <span class="welcome-icon"><img src="ziprar-icon.png" alt="ZipRAR logo" style="width:52px;height:52px;border-radius:12px"></span>
         <h3 style="font-size:18px;margin:8px 0 2px">ZipRAR by CJVFX</h3>
-        <p class="muted">A modern archiver that feels familiar.<br>Made by Carl Justine Dagohoy.</p></div>
+        <p class="muted">A powerful ZIP and RAR manager for Windows and Linux.<br>Create. Extract. Manage. Made by Carl Justine Dagohoy.</p></div>
+      <ul class="feature-checks">
+        <li>${iconSvg("i-check")} Create &amp; extract archives (ZIP, RAR, 7z, TAR and more)</li>
+        <li>${iconSvg("i-check")} Game Pack, Dupe Scan and Send-to-Phone</li>
+        <li>${iconSvg("i-check")} Low-space extraction for nearly full drives</li>
+        <li>${iconSvg("i-check")} In-app updates with SHA-256 verification</li>
+      </ul>
       <table class="kv">
-        <tr><td>Version</td><td id="about-version">0.2.4</td></tr>
+        <tr><td>Version</td><td id="about-version">—</td></tr>
         <tr><td>Platform</td><td>Windows 7/8/10/11 + Linux (Tauri)</td></tr>
         <tr><td>Formats</td><td>ZIP, 7z, RAR, TAR, GZ, XZ, ZST…</td></tr>
         <tr><td>Downloads</td><td id="about-downloads">—</td></tr>
       </table>`,
     buttons: [
-      { label: "What's new", kind: "soft", action: (c) => { c(); openWhatsNewDialog(); } },
+      { label: "Website", kind: "soft", action: () => openExternal("https://ceejvfx.github.io/ziprar/") },
+      { label: "License", kind: "soft", action: () => openExternal("https://github.com/ceejvfx/ziprar/blob/main/LICENSE") },
+      { label: "Changelog", kind: "soft", action: () => openExternal("https://github.com/ceejvfx/ziprar/releases") },
       { label: "Close", kind: "primary" },
     ],
     onOpen: (card) => { fillAppVersion(card.querySelector("#about-version")); fillDownloadCount(card.querySelector("#about-downloads")); },
@@ -2490,6 +2548,12 @@ function openResumePrompt() {
 async function doAction(act) {
   closeMenus();
   switch (act) {
+    case "home": state.screen = "home"; render(); return;
+    case "extract-nav":
+      if (state.archive) { state.screen = "archive"; render(); return openExtractDialog(); }
+      await pickAndOpen();
+      if (state.archive) return openExtractDialog();
+      return;
     case "open": return pickAndOpen();
     case "create": return openCreateDialog();
     case "add": {
@@ -2555,6 +2619,8 @@ function wireChrome() {
     const b = e.target.closest("[data-act]");
     if (b && !b.disabled) doAction(b.dataset.act);
   });
+  $$(".nav-item[data-nav='home']").forEach((b) => b.onclick = () => doAction("home"));
+  fillAppVersion($("#side-version"), "ZipRAR v");
   $("#nav-up").onclick = goUp;
   $("#nav-back").onclick = goBack;
   $("#nav-refresh").onclick = async () => {
