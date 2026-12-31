@@ -57,6 +57,17 @@ pub fn detect_format(path: &Path) -> ArchiveFormat {
                 return ArchiveFormat::Tar;
             }
         }
+        // ISO 9660 / UDF disc image: volume descriptors start at
+        // sector 16 (byte 32768) with an identifier at offset 1.
+        // `CD001` is ISO 9660; the UDF volume recognition sequence
+        // (`BEA01`/`NSR02`/`NSR03`/`TEA01`) also maps to `Iso` so a
+        // UDF-only image reports a clear unsupported-UDF error from
+        // the ISO backend instead of "unrecognized format". Checked
+        // before the ZIP tail scan, whose signature can occur inside
+        // file data stored on a disc image.
+        if has_disc_volume_descriptor(&mut f) {
+            return ArchiveFormat::Iso;
+        }
         // Self-extracting ZIP: an executable stub precedes the ZIP data.
         // Detect via the End Of Central Directory record in the file tail.
         if has_zip_eocd(&mut f) {
@@ -83,6 +94,17 @@ fn has_zip_eocd(f: &mut std::fs::File) -> bool {
         return false;
     }
     tail.windows(4).any(|w| w == b"PK\x05\x06")
+}
+
+fn has_disc_volume_descriptor(f: &mut std::fs::File) -> bool {
+    if f.seek(SeekFrom::Start(16 * 2048 + 1)).is_err() {
+        return false;
+    }
+    let mut ident = [0u8; 5];
+    if f.read_exact(&mut ident).is_err() {
+        return false;
+    }
+    matches!(&ident, b"CD001" | b"BEA01" | b"NSR02" | b"NSR03" | b"TEA01")
 }
 
 fn probe_tar(f: &mut std::fs::File, fmt: ArchiveFormat) -> bool {
@@ -138,6 +160,8 @@ fn detect_by_extension(path: &Path) -> ArchiveFormat {
         ArchiveFormat::Bz2
     } else if name.ends_with(".xz") {
         ArchiveFormat::Xz
+    } else if name.ends_with(".iso") {
+        ArchiveFormat::Iso
     } else {
         ArchiveFormat::Unknown
     }

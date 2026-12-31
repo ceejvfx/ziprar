@@ -33,7 +33,10 @@ jobs:
               "https://ceejvfx.github.io/ziprar/guides/winrar-alternative.html",
               "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html",
               "https://ceejvfx.github.io/ziprar/guides/extract-zip-7z-tar.html",
-              "https://ceejvfx.github.io/ziprar/guides/password-split-repair-archives.html"
+              "https://ceejvfx.github.io/ziprar/guides/password-split-repair-archives.html",
+              "https://ceejvfx.github.io/ziprar/guides/ziprar-vs-winrar-vs-7zip.html",
+              "https://ceejvfx.github.io/ziprar/guides/password-protect-zip.html",
+              "https://ceejvfx.github.io/ziprar/guides/open-7z-file-windows.html"
             ]
           }
           JSON

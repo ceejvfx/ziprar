@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: CJVFX.ZipRAR
+PackageVersion: 0.3.1
+PackageLocale: en-US
+Publisher: CJVFX
+PublisherUrl: https://github.com/ceejvfx
+PublisherSupportUrl: https://github.com/ceejvfx/ziprar/issues
+PackageName: ZipRAR
+PackageUrl: https://ceejvfx.github.io/ziprar/
+License: MIT
+LicenseUrl: https://github.com/ceejvfx/ziprar/blob/main/LICENSE
+ShortDescription: Free modern archiver for ZIP, RAR, 7z and TAR with RAR creation and low-space extraction.
+Description: |-
+  ZipRAR by CJVFX is a free, open-source archiver for Windows 7, 8, 8.1, 10, 11 and Linux with a familiar WinRAR-style layout and the CJVFX AMOLED Purple Dark design (light theme included). Open, extract, create, test, repair and convert ZIP, RAR, 7z, TAR, TAR.GZ, TGZ, GZ, BZ2 and XZ archives, including password-protected and split multi-part archives. RAR creation uses RARLAB's Rar on your PC (Rar is RARLAB's product, free 40-day trial; ZipRAR never bundles it). Its signature low-space extraction shrinks the ZIP as it extracts, each file CRC-verified first, so a nearly full drive can still open big archives. Includes game backup packs with SHA-256 verification, a safe duplicate scan, send-to-phone over WiFi with a QR code, and true in-app updates. This winget package installs the standard Windows 10/11 build silently without the optional Rar download (/NORAR); Legacy builds for Windows 7/8/8.1 are on the GitHub Releases page. Works fully offline; ISO disc-image extraction is not supported in the current release.
+Moniker: ziprar
+Tags:
+  - archiver
+  - zip
+  - rar
+  - rar-creator
+  - 7z
+  - extractor
+  - compression
+  - unzip
+  - archive
+ReleaseNotesUrl: https://github.com/ceejvfx/ziprar/releases/tag/v0.3.1
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

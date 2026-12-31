@@ -179,7 +179,7 @@ pub fn archive_stem(path: &Path) -> String {
     let lower = name.to_lowercase();
     for ext in [
         ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz", ".zip", ".7z", ".rar", ".tar",
-        ".gz", ".bz2", ".xz", ".jar", ".cbz",
+        ".gz", ".bz2", ".xz", ".jar", ".cbz", ".iso",
     ] {
         if lower.ends_with(ext) {
             return name[..name.len() - ext.len()].to_string();

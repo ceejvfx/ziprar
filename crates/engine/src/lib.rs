@@ -7,7 +7,10 @@
 //! repair), 7z (create/extract/test, LZMA2, AES-256 passwords), RAR
 //! (extract/test/list via UnRAR; creation via the user's own RARLAB
 //! Rar tool — see `rar_create`), TAR and
-//! TAR.GZ/BZ2/XZ (extract/test/list), single-file GZ/BZ2/XZ.
+//! TAR.GZ/BZ2/XZ (extract/test/list), single-file GZ/BZ2/XZ, and
+//! ISO 9660/Joliet disc images with basic Rock Ridge names
+//! (read-only extract/test/list; UDF-only images are reported as
+//! unsupported).
 //!
 //! Safety properties:
 //! - Every extracted entry path is sanitized (zip-slip protection):
@@ -31,6 +34,7 @@ pub mod detect;
 pub mod dupe;
 pub mod error;
 pub mod gamepack;
+pub mod iso_ops;
 pub mod misc;
 pub mod ops;
 pub mod rar_create;

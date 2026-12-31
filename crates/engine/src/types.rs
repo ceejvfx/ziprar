@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 /// RAR reading uses UnRAR; RAR creation uses the user's own RARLAB
 /// Rar tool (see `rar_create`). Single-file
 /// formats (`Gz`, `Bz2`, `Xz`) present as a one-entry archive.
+/// `Iso` is a read-only ISO 9660/Joliet disc image (see `iso_ops`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ArchiveFormat {
     Zip,
@@ -23,6 +24,7 @@ pub enum ArchiveFormat {
     Gz,
     Bz2,
     Xz,
+    Iso,
     Unknown,
 }
 
@@ -39,6 +41,7 @@ impl ArchiveFormat {
             ArchiveFormat::Gz => "GZ",
             ArchiveFormat::Bz2 => "BZ2",
             ArchiveFormat::Xz => "XZ",
+            ArchiveFormat::Iso => "ISO",
             ArchiveFormat::Unknown => "Unknown",
         }
     }

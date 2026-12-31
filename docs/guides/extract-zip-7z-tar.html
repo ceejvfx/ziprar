@@ -60,6 +60,8 @@
 <li>Enter the password if the archive is password-protected, and keep all parts together for split archives.</li>
 </ol>
 <p><strong>Disk almost full?</strong> ZipRAR's <a href="low-disk-space.html">low-space extraction</a> shrinks a ZIP archive as it extracts, after CRC-verifying each file, so a nearly full drive can still open a big ZIP.</p>
+<h2>Extract a TAR.GZ (tarball) on Windows</h2>
+<p>A <code>.tar.gz</code> or <code>.tgz</code> file is a TAR archive compressed with GZIP — common for Linux software and source code. Windows 10, 8 and 7 cannot open it natively, and some tools only peel off the GZIP layer and leave you with a second <code>.tar</code> file to extract. ZipRAR opens TAR.GZ, TGZ, TAR.BZ2 and TAR.XZ in one step: open the file, preview the contents, and click <strong>Extract To</strong> or right-click for <strong>Extract Here</strong>. The same applies to single-file <code>.gz</code>, <code>.bz2</code> and <code>.xz</code> archives. Got a <code>.7z</code> instead? See <a href="open-7z-file-windows.html">how to open a 7z file on Windows</a>.</p>
 <h2>Compress files instead</h2>
 <p>Select files or folders, right-click, and choose <em>Add to archive</em> to compress them into ZIP or 7z. ZipRAR can also create AES-256 password-protected ZIP and 7z archives, split archives into volumes, and create RAR archives when RARLAB's Rar is installed on your PC.</p>
 <h2>Troubleshooting</h2>
@@ -67,7 +69,7 @@
 <p>Use <strong>Test</strong> to check the archive. ZipRAR can repair some damaged ZIP files, but re-downloading an incomplete file is the most reliable fix. See the <a href="password-split-repair-archives.html">password, split and repair guide</a>.</p>
 <h3>Windows will not open 7z or TAR files</h3>
 <p>Right-click the file, choose <em>Open with</em>, select ZipRAR, and choose Always. You can also manage file associations in ZipRAR Settings.</p>
-<div class="callout"><strong>Ready to extract?</strong> <a href="../#download">Download ZipRAR free</a> for Windows or Linux. Next: <a href="extract-rar-free.html">extract RAR files</a> · <a href="winrar-alternative.html">free WinRAR alternatives</a> · <a href="password-split-repair-archives.html">password, split and repair</a>.</div>
+<div class="callout"><strong>Ready to extract?</strong> <a href="../#download">Download ZipRAR free</a> for Windows or Linux. Next: <a href="extract-rar-free.html">extract RAR files</a> · <a href="open-7z-file-windows.html">open a 7z file on Windows</a> · <a href="password-protect-zip.html">password-protect a ZIP file</a> · <a href="ziprar-vs-winrar-vs-7zip.html">ZipRAR vs WinRAR vs 7-Zip</a> · <a href="password-split-repair-archives.html">password, split and repair</a>.</div>
 </article>
 </main>
 <footer class="site"><div class="wrap"><div>ZipRAR by CJVFX — free &amp; open source (MIT).</div><div><a href="../">Home</a> · <a href="extract-rar-free.html">Extract RAR</a> · <a href="password-split-repair-archives.html">Password, split &amp; repair</a> · <a href="https://github.com/ceejvfx/ziprar">GitHub</a></div></div></footer>

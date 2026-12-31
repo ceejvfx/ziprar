@@ -7,7 +7,7 @@ use crate::detect::{detect_format, resolve_archive};
 use crate::error::{EngineError, Result};
 use crate::types::*;
 use crate::util::{collect_sources, make_temp_dir, ProgressTracker};
-use crate::{rar_ops, sevenz_ops, tar_ops, zip_ops};
+use crate::{iso_ops, rar_ops, sevenz_ops, tar_ops, zip_ops};
 
 /// List an archive's entries. Encrypted ZIP entries list without a
 /// password; header-encrypted 7z/RAR archives need the password to list.
@@ -18,6 +18,7 @@ pub fn list_archive(path: &Path, password: Option<&str>) -> Result<ArchiveInfo> 
         ArchiveFormat::Zip => zip_ops::list_zip(&resolved.path),
         ArchiveFormat::SevenZ => sevenz_ops::list_7z(&resolved.path, password),
         ArchiveFormat::Rar => rar_ops::list_rar(path, password),
+        ArchiveFormat::Iso => iso_ops::list_iso(&resolved.path),
         f if f.is_tar_family() => tar_ops::list_tar(&resolved.path, f),
         f if f.is_single_file() => tar_ops::list_single(&resolved.path, f),
         _ => Err(EngineError::unsupported(format!(
@@ -65,6 +66,17 @@ pub fn extract(
         ArchiveFormat::Zip => zip_ops::extract_zip(&resolved.path, opts, progress, conflict),
         ArchiveFormat::SevenZ => sevenz_ops::extract_7z(&resolved.path, opts, progress, conflict),
         ArchiveFormat::Rar => rar_ops::extract_rar(path, opts, progress, conflict),
+        ArchiveFormat::Iso => {
+            // A split ISO extracts from a joined temp file; never let
+            // delete-source-after claim it deleted the real volumes.
+            if resolved.is_split && opts.delete_source_after {
+                let mut guarded = opts.clone();
+                guarded.delete_source_after = false;
+                iso_ops::extract_iso(&resolved.path, &guarded, progress, conflict)
+            } else {
+                iso_ops::extract_iso(&resolved.path, opts, progress, conflict)
+            }
+        }
         f if f.is_tar_family() => tar_ops::extract_tar(&resolved.path, f, opts, progress, conflict),
         f if f.is_single_file() => tar_ops::extract_single(&resolved.path, f, opts, progress, conflict),
         _ => Err(EngineError::unsupported(format!(
@@ -85,6 +97,7 @@ pub fn test_archive(path: &Path, password: Option<&str>) -> Result<TestReport> {
         ArchiveFormat::Zip => zip_ops::test_zip(&resolved.path, password),
         ArchiveFormat::SevenZ => sevenz_ops::test_7z(&resolved.path, password),
         ArchiveFormat::Rar => rar_ops::test_rar(path, password),
+        ArchiveFormat::Iso => iso_ops::test_iso(&resolved.path),
         f if f.is_tar_family() => tar_ops::test_tar(&resolved.path, f),
         f if f.is_single_file() => tar_ops::test_single(&resolved.path, f),
         _ => Err(EngineError::unsupported(format!(
@@ -316,8 +329,8 @@ fn write_manifest_sidecar(
 
 /// Delete entries from a ZIP or 7z archive. The archive is rebuilt
 /// without the entries, the rebuild is fully tested, and the original is
-/// replaced only when the test passes. RAR and TAR-family archives
-/// return [`EngineError::Unsupported`].
+/// replaced only when the test passes. RAR, TAR-family and ISO
+/// archives return [`EngineError::Unsupported`].
 pub fn delete_entries(path: &Path, entries_to_delete: &[String], password: Option<&str>) -> Result<()> {
     if crate::detect::split_volumes(path).is_some() {
         return Err(EngineError::unsupported(
@@ -329,6 +342,9 @@ pub fn delete_entries(path: &Path, entries_to_delete: &[String], password: Optio
         ArchiveFormat::SevenZ => sevenz_ops::delete_entries_7z(path, entries_to_delete, password),
         ArchiveFormat::Rar => Err(EngineError::unsupported(
             "RAR archives cannot be modified in place; convert to ZIP/7z first, or recreate the RAR",
+        )),
+        ArchiveFormat::Iso => Err(EngineError::unsupported(
+            "ISO disc images are read-only; extract the files you need, or convert the image to ZIP/7z first",
         )),
         f if f.is_tar_family() || f.is_single_file() => Err(EngineError::unsupported(format!(
             "deleting entries from {} archives is not supported; convert to ZIP/7z first",
@@ -412,6 +428,7 @@ pub fn read_entry_bytes(
         ArchiveFormat::Zip => zip_ops::read_entry_zip(&resolved.path, entry, password, max_bytes),
         ArchiveFormat::SevenZ => sevenz_ops::read_entry_7z(&resolved.path, entry, password, max_bytes),
         ArchiveFormat::Rar => rar_ops::read_entry_rar(path, entry, password, max_bytes),
+        ArchiveFormat::Iso => iso_ops::read_entry_iso(&resolved.path, entry, max_bytes),
         f if f.is_tar_family() => tar_ops::read_entry_tar(&resolved.path, f, entry, max_bytes),
         f if f.is_single_file() => tar_ops::read_entry_single(&resolved.path, f, entry, max_bytes),
         _ => Err(EngineError::unsupported("unrecognized archive format")),
@@ -421,6 +438,14 @@ pub fn read_entry_bytes(
 /// Extract one entry to a temp file and return its path. Used for nested
 /// archives (list the returned file), media preview and drag-out.
 pub fn extract_entry_to_temp(path: &Path, entry: &str, password: Option<&str>) -> Result<PathBuf> {
+    // ISO entries can be several GiB (install images); stream those
+    // to the temp file instead of loading them into memory.
+    {
+        let resolved = resolve_archive(path)?;
+        if detect_format(&resolved.path) == ArchiveFormat::Iso {
+            return iso_ops::extract_entry_to_temp_iso(&resolved.path, entry);
+        }
+    }
     let bytes = read_entry_bytes(path, entry, password, u64::MAX)?;
     let dir = make_temp_dir("entry")?;
     let rel = crate::util::sanitize_entry_path(entry)
