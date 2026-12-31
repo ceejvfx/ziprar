@@ -18,7 +18,9 @@ curl -sS -X POST "https://api.indexnow.org/indexnow" \
     "https://ceejvfx.github.io/ziprar/",
     "https://ceejvfx.github.io/ziprar/guides/extract-rar-free.html",
     "https://ceejvfx.github.io/ziprar/guides/winrar-alternative.html",
-    "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html"
+    "https://ceejvfx.github.io/ziprar/guides/low-disk-space.html",
+    "https://ceejvfx.github.io/ziprar/guides/extract-zip-7z-tar.html",
+    "https://ceejvfx.github.io/ziprar/guides/password-split-repair-archives.html"
   ]
 }
 JSON

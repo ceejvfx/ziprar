@@ -2,7 +2,11 @@
 
 # ZipRAR by CJVFX
 
-A modern, lightweight archiver for **Windows 7, 8, 8.1, 10, 11** and **Linux** — Carl Justine Dagohoy's own take on the classic archiver: familiar WinRAR-style layout, the CJVFX AMOLED Purple Dark design, and features the classics don't have.
+**ZipRAR is a free archive extractor, compressor and file archiver for Windows 7, 8, 8.1, 10, 11 and Linux.** Unzip, unrar, open, extract, compress, password-protect, split, test, repair and convert **ZIP, RAR, 7z, TAR, TAR.GZ, TGZ, GZ, BZ2 and XZ** archives — a free, open-source **WinRAR alternative** and **7-Zip alternative** with a familiar WinRAR-style layout, the CJVFX AMOLED Purple Dark design, low-space extraction, and no trial nags.
+
+Website and guides: https://ceejvfx.github.io/ziprar/ · [Extract RAR free](https://ceejvfx.github.io/ziprar/guides/extract-rar-free.html) · [Extract ZIP, 7z and TAR](https://ceejvfx.github.io/ziprar/guides/extract-zip-7z-tar.html) · [Password, split and repair archives](https://ceejvfx.github.io/ziprar/guides/password-split-repair-archives.html) · [Free WinRAR alternative comparison](https://ceejvfx.github.io/ziprar/guides/winrar-alternative.html)
+
+> ISO disc-image extraction is not supported in the current release; ZipRAR focuses on ZIP, RAR, 7z, TAR and the compressed formats listed above.
 
 ## Download
 
@@ -58,7 +62,7 @@ Get v0.3.1 from the [Releases](https://github.com/ceejvfx/ziprar/releases/tag/v0
 
 ## Highlights
 
-- Open, extract, create, test, repair and convert **ZIP, RAR, 7z, TAR, GZ, BZ2, XZ**
+- Open, extract, compress, create, password-protect, split, test, repair and convert **ZIP, RAR, 7z, TAR, TAR.GZ, TGZ, GZ, BZ2, XZ** archives (password-protected and split multi-part archives included)
 - **Create RAR archives** using RARLAB's Rar — setup can download it from rarlab.com during install (free trial; ZipRAR never bundles it), and ZipRAR detects `rar.exe` automatically
 - **Windows 7 to 11**: standard build for Windows 10/11, Legacy build (64-bit + 32-bit) for Windows 7 SP1, 8 and 8.1
 - **Low-space extraction** (the Hatch signature): the ZIP shrinks as it extracts, so a nearly full drive can still open big archives — each file is CRC-verified before the archive is truncated, and any failure stops safely
