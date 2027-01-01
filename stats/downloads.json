@@ -1,19 +1,19 @@
 {
-  "updated": "2026-12-31T11:07:26Z",
-  "total": 121,
+  "updated": "2027-01-01T11:14:20Z",
+  "total": 122,
   "windows": 91,
-  "linux": 26,
+  "linux": 27,
   "latest": {
     "version": "v0.3.1",
-    "count": 5
+    "count": 6
   },
   "perVersion": [
     {
       "version": "v0.3.1",
       "date": "2026-12-29",
       "windows": 4,
-      "linux": 0,
-      "total": 5
+      "linux": 1,
+      "total": 6
     },
     {
       "version": "v0.3.0",
@@ -83,7 +83,7 @@
     },
     "appimage": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_amd64.AppImage",
-      "count": 0,
+      "count": 1,
       "name": "ZipRAR.by.CJVFX_0.3.1_amd64.AppImage"
     },
     "deb": {
@@ -209,6 +209,12 @@
       "total": 121,
       "windows": 91,
       "linux": 26
+    },
+    {
+      "date": "2027-01-01",
+      "total": 122,
+      "windows": 91,
+      "linux": 27
     }
   ]
 }
