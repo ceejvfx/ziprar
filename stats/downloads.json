@@ -1,19 +1,19 @@
 {
-  "updated": "2027-01-01T11:14:20Z",
-  "total": 122,
-  "windows": 91,
-  "linux": 27,
+  "updated": "2027-01-02T10:29:29Z",
+  "total": 131,
+  "windows": 97,
+  "linux": 29,
   "latest": {
     "version": "v0.3.1",
-    "count": 6
+    "count": 15
   },
   "perVersion": [
     {
       "version": "v0.3.1",
       "date": "2026-12-29",
-      "windows": 4,
-      "linux": 1,
-      "total": 6
+      "windows": 10,
+      "linux": 3,
+      "total": 15
     },
     {
       "version": "v0.3.0",
@@ -68,42 +68,42 @@
   "assets": {
     "legacy-portable-x64": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR-Legacy-x64-portable.zip",
-      "count": 1,
+      "count": 2,
       "name": "ZipRAR-Legacy-x64-portable.zip"
     },
     "legacy-portable-x86": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR-Legacy-x86-portable.zip",
-      "count": 1,
+      "count": 2,
       "name": "ZipRAR-Legacy-x86-portable.zip"
     },
     "portable-zip": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR-portable.zip",
-      "count": 1,
+      "count": 2,
       "name": "ZipRAR-portable.zip"
     },
     "appimage": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_amd64.AppImage",
-      "count": 1,
+      "count": 2,
       "name": "ZipRAR.by.CJVFX_0.3.1_amd64.AppImage"
     },
     "deb": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_amd64.deb",
-      "count": 0,
+      "count": 1,
       "name": "ZipRAR.by.CJVFX_0.3.1_amd64.deb"
     },
     "legacy-setup-exe-x64": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_Legacy-x64-setup.exe",
-      "count": 1,
+      "count": 2,
       "name": "ZipRAR.by.CJVFX_0.3.1_Legacy-x64-setup.exe"
     },
     "legacy-setup-exe-x86": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_Legacy-x86-setup.exe",
-      "count": 0,
+      "count": 1,
       "name": "ZipRAR.by.CJVFX_0.3.1_Legacy-x86-setup.exe"
     },
     "setup-exe": {
       "url": "https://github.com/ceejvfx/ziprar/releases/download/v0.3.1/ZipRAR.by.CJVFX_0.3.1_x64-setup.exe",
-      "count": 0,
+      "count": 1,
       "name": "ZipRAR.by.CJVFX_0.3.1_x64-setup.exe"
     }
   },
@@ -215,6 +215,12 @@
       "total": 122,
       "windows": 91,
       "linux": 27
+    },
+    {
+      "date": "2027-01-02",
+      "total": 131,
+      "windows": 97,
+      "linux": 29
     }
   ]
 }
